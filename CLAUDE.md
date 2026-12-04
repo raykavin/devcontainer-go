@@ -68,8 +68,12 @@ procedures that Claude should also pick up on its own belong in skills.
   `go_workspace`, `go_search`, `go_file_context`, `go_package_api`,
   `go_symbol_references`, `go_diagnostics`, `go_vulncheck`.
 
-## Plugins
+## Plugins and add-ons
 
-If ECC or another plugin is installed, its skills, agents and hooks are
-generic. When they conflict with this repository's `AGENTS.md`, `CLAUDE.md`
-or `.claude/rules/`, follow the repository.
+ECC and the optional add-ons (ponytail, grill-me, caveman, agent-browser,
+find-skills) are installed per developer at user scope, and their skills,
+agents and hooks are generic. When they conflict with this repository's
+`AGENTS.md`, `CLAUDE.md` or `.claude/rules/`, follow the repository.
+Suggest skills found with `find-skills`, but install one only after the user
+approves, and only globally (`-g`), never into this repository's
+`.claude/skills/`.

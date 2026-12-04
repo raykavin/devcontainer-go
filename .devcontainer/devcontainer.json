@@ -16,7 +16,10 @@
         // Optional AI tooling installed by .devcontainer/setup-ai.sh.
         // Managed by init.sh; accepted values: "true" or "false"
         "AI_INSTALL_CLAUDE": "true",
-        "AI_INSTALL_ECC": "false"
+        "AI_INSTALL_ECC": "false",
+        // Optional Claude Code add-ons, space-separated (managed by init.sh):
+        // ponytail grill-me caveman agent-browser find-skills
+        "AI_ADDONS": "ponytail grill-me caveman agent-browser find-skills"
     },
     "forwardPorts": [
         3000

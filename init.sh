@@ -6,7 +6,7 @@
 # writes the answers to:
 #   .devcontainer/.env.local          personal values (gitignored), created
 #                                     from .devcontainer/.env.example
-#   .devcontainer/devcontainer.json   container name, AI tooling flags and the
+#   .devcontainer/devcontainer.json   container name, AI tooling flags, add-ons and the
 #                                     Claude Code VS Code extension
 #   .devcontainer/docker-compose.yml  container name, Go version, timezone
 #
@@ -70,6 +70,33 @@ ask_yes_no() {
 }
 
 to_yn() { if [ "$1" = "true" ]; then echo y; else echo n; fi; }
+
+ADDONS_KNOWN="ponytail grill-me caveman agent-browser find-skills"
+
+ask_addons() {
+  # ask_addons "Question" "default" -> prints known add-ons in canonical
+  # order (empty for none); repeats until every name is known
+  while true; do
+    v=$(ask "$1" "$2") || exit 1
+    case "$v" in
+      all) echo "$ADDONS_KNOWN"; return ;;
+      none) echo ""; return ;;
+    esac
+    bad=""
+    for name in $v; do
+      case " $ADDONS_KNOWN " in *" $name "*) ;; *) bad="$bad $name" ;; esac
+    done
+    if [ -z "$bad" ]; then
+      picked=""
+      for name in $ADDONS_KNOWN; do
+        case " $v " in *" $name "*) picked="$picked $name" ;; esac
+      done
+      echo "${picked# }"
+      return
+    fi
+    echo "  Unknown add-on(s):$bad (choose from: $ADDONS_KNOWN, 'all' or 'none')" >&2
+  done
+}
 to_yes_no() { if [ "$1" = "true" ]; then echo yes; else echo no; fi; }
 
 sed_inplace() {
@@ -180,6 +207,25 @@ echo "    Adds ~35k tokens of skill descriptions to every session (ECC 2.2.3)."
 AI_CLAUDE=$(ask_yes_no "Install the Claude Code extension for VS Code?" "$(to_yn "$(cur AI_INSTALL_CLAUDE)")")
 AI_ECC=$(ask_yes_no    "Install ECC?"                                   "$(to_yn "$(cur AI_INSTALL_ECC)")")
 
+if [ "$AI_CLAUDE" = "true" ] || [ "$AI_ECC" = "true" ]; then
+  if grep -q '"AI_ADDONS": "' "$DEVCONTAINER_JSON"; then
+    CUR_ADDONS="$(cur AI_ADDONS)"
+    [ -n "$CUR_ADDONS" ] || CUR_ADDONS="none"
+  else
+    CUR_ADDONS="$ADDONS_KNOWN"
+  fi
+  echo ""
+  echo "Claude Code add-ons (also installed inside the dev container):"
+  echo "  ponytail       plugin, active in every session: smallest-solution mode, /ponytail-review"
+  echo "  grill-me       skill: /grill-me, Claude interviews you to stress-test a plan"
+  echo "  caveman        skill: /caveman, terse replies until you say 'stop caveman'"
+  echo "  agent-browser  browser automation CLI + skill; downloads Chrome for Testing"
+  echo "  find-skills    skill: finds and installs more skills from skills.sh"
+  AI_ADDONS=$(ask_addons "Add-ons (names separated by spaces, 'all' or 'none')" "$CUR_ADDONS")
+else
+  AI_ADDONS=""
+fi
+
 # --- .env.local -----------------------------------------------------------------
 echo ""
 echo "> Updating $ENV_FILE"
@@ -195,6 +241,12 @@ echo "> Updating $DEVCONTAINER_JSON"
 sed_inplace "$DEVCONTAINER_JSON" "s|\"name\": \"[^\"]*\"|\"name\": \"$PROJECT_NAME DevContainer (Go)\"|"
 json_set AI_INSTALL_CLAUDE "$AI_CLAUDE"
 json_set AI_INSTALL_ECC    "$AI_ECC"
+if grep -q '"AI_ADDONS": "' "$DEVCONTAINER_JSON"; then
+  json_set AI_ADDONS       "$AI_ADDONS"
+elif [ -n "$AI_ADDONS" ]; then
+  echo "  [!] No \"AI_ADDONS\" entry in $DEVCONTAINER_JSON; add it to containerEnv by hand:" >&2
+  echo "      \"AI_ADDONS\": \"$AI_ADDONS\"" >&2
+fi
 set_claude_extension "$AI_CLAUDE"
 
 # --- docker-compose.yml ---------------------------------------------------------
@@ -218,6 +270,7 @@ echo "    Timezone:     $TIMEZONE"
 echo "    Git:          $GIT_USERNAME <$GIT_EMAIL> -> $GIT_REPO ($GIT_BRANCH)"
 echo "    Claude Code:  $(to_yes_no "$AI_CLAUDE") (VS Code extension + CLI)"
 echo "    ECC:          $(to_yes_no "$AI_ECC")"
+echo "    Add-ons:      ${AI_ADDONS:-none}"
 echo ""
 echo "Still up to you:"
 echo "  - Tokens (Go private proxy, MCP servers) go in $ENV_FILE, never in versioned files."

@@ -51,8 +51,9 @@ container. Nothing else is required on the host.
 
 2. Answer the questions (Enter accepts the default shown in brackets):
    project name, Go version, timezone, Git identity, remote and initial
-   branch, and whether to install Claude Code and ECC. Where each answer is
-   stored: README, [Configure](README.md#2-configure).
+   branch, whether to install Claude Code and ECC, and which Claude Code
+   add-ons you want (section 7). Where each answer is stored: README,
+   [Configure](README.md#2-configure).
 
 3. At the end, `init.sh` offers to delete itself and open VS Code directly
    in the dev container. Answer `n` to keep the script; then open the folder
@@ -249,6 +250,23 @@ request matches them. The others run only when you type them. Details and
 the reasoning behind the split are in `CLAUDE.md`. With ECC installed, its
 commands show up in the same menu as `/ecc:<name>` (section 9).
 
+### Optional add-ons
+
+Installed when you select them in `init.sh` (sources, licenses and install
+method: README, [Add-ons](README.md#add-ons)). See what you have with
+`claude plugin list` and `ls ~/.claude/skills`.
+
+| Add-on | How to use it | Notes for this repository |
+| --- | --- | --- |
+| `ponytail` | Always on. `/ponytail lite\|full\|ultra\|off` changes the level; `/ponytail-review` reviews the current diff, `/ponytail-audit` the whole repository | Aims for the smallest change that solves the task and prefers what the project already has over the standard library, which matches the "use gobox first" rule. Its band (cost, tokens, agent time above the prompt) shows in the terminal CLI, not in the VS Code panel; `/ponytail band` hides it. Task data stays local in `~/.config/ponytail/band/`; no webhook is configured |
+| `grill-me` | `/grill-me` before `/implement-feature`, to settle open decisions | Asks in rounds, with a recommended answer for each question, and looks up in the code what it can answer itself |
+| `caveman` | `/caveman` or "caveman mode"; "stop caveman" or "normal mode" to go back | Shortens prose only: code, commands, paths and error messages stay exact. Off until you call it |
+| `agent-browser` | Ask Claude to open a page, check a UI or take a screenshot. The CLI is on your PATH too: `agent-browser open example.com`, `agent-browser snapshot -i`, `agent-browser close` | Its skill tells Claude to prefer it over other web tools, so Claude may open a browser where a plain fetch would do; say so if you want otherwise. Chrome is downloaded again on each new container |
+| `find-skills` | Ask "is there a skill for X?" | Installing runs `npx skills add`, which asks for your permission. Install globally (`-g`): a project install writes into this repository's `.claude/skills/` and shows up in `git status`. Read a third-party skill before keeping it |
+
+The repository's `AGENTS.md`, `CLAUDE.md` and rules still win when an add-on
+suggests something different.
+
 ### A typical feature workflow
 
 1. Describe the feature with `/implement-feature`. For large changes, ask
@@ -299,6 +317,9 @@ Markdown files, so those agents can follow the same conventions.
 | Update the Claude Code CLI | `claude update` (the VS Code extension updates through VS Code) |
 | Check installed plugins | `claude plugin list` |
 | Pause ECC / remove ECC | `claude plugin disable ecc@ecc` / `claude plugin uninstall ecc@ecc` |
+| Change the add-ons | Re-run `./init.sh` (or edit `AI_ADDONS` in `.devcontainer/devcontainer.json`), then rebuild or run `make ai-setup` |
+| Update a skill add-on | Run its install command again: `npx skills add <repo> --skill <name> --global --agent claude-code --copy` (repositories in README, [Add-ons](README.md#add-ons)) |
+| Remove an add-on | `claude plugin uninstall ponytail@ponytail`; for a skill, delete its folder in `~/.claude/skills/`; `sudo npm uninstall -g agent-browser` |
 | Configure ECC hooks | `/plugin configure ecc@ecc` inside Claude Code |
 
 Turning a choice off stops future installs; it does not uninstall what is
@@ -452,6 +473,8 @@ Three named volumes survive rebuilds:
 | Changed `.env.local` but nothing changed | Run **Dev Containers: Rebuild Container**; env files are read when the container is created |
 | Port 3000 already allocated | Another container from this template is running. Stop it or change the published port in `docker-compose.yml` |
 | Build log shows "AI tooling setup incomplete" | Usually network or proxy. Fix it and run `make ai-setup`; the rest of the container works |
+| `make ai-setup` fails while installing Node.js | `setup-ai.sh` downloads Node.js from nodejs.org (ECC and add-ons need 22.20 or later). Allow access to nodejs.org through your proxy and retry |
+| agent-browser can't start Chrome | Run `agent-browser install --with-deps` again; it reinstalls the browser and its system libraries |
 | `claude: command not found` | Claude Code wasn't selected or its install failed: `make ai-setup`, then open a new terminal |
 | Claude ignores project permissions, hook or MCP approvals | The folder isn't trusted yet: accept the trust prompt in a new session |
 | `claude mcp list` warns `Missing environment variables` | Set the variable in `.devcontainer/.env.local` and rebuild |
