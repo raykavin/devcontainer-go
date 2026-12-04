@@ -1,9 +1,11 @@
 services:
   workspace:
-    tty: true
     container_name: dev_my-app
     restart: on-failure
     working_dir: /workspaces/app
+    tty: true
+    env_file:
+      - .env.local
     build:
       context: .
       target: development

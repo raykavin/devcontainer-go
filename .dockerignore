@@ -8,6 +8,12 @@
 deploy/
 docker-compose*.yml
 
+# Dev container and local secrets (.devcontainer/.env.local holds tokens)
+.devcontainer/
+.env
+.env.*
+**/.env.local
+
 # Config & scripts
 configs/
 scripts/
