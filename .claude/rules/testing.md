@@ -30,8 +30,9 @@ paths:
 3. In-memory SQLite (`file:name?mode=memory&cache=shared`) for repositories
    and real multi-table transactions instead of mocking every collaborator.
 
-There is no mock generator in the repository; write mocks by hand. Adding
-a generator such as mockgen is a new tool and needs approval.
+There is no mock generator in the repository; write mocks by hand (shape
+and placement: `.claude/commands/add-mock.md`). Adding a generator such as
+mockgen is a new tool and needs approval.
 
 ## Required tests by change type
 

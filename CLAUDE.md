@@ -25,6 +25,21 @@ Claude Code-specific guidance to this file.
 | `/bootstrap-project` | Turning a fresh clone of the template into a real service. User-invoked only. |
 | `/deploy` | Building/pushing the production image. User-invoked only. |
 
+## Commands (`.claude/commands/`)
+
+Shortcuts that only the user triggers (`disable-model-invocation:
+true`), so they add nothing to the context until they are typed. Multi-step
+procedures that Claude should also pick up on its own belong in skills.
+
+| Command | What it does |
+| --- | --- |
+| `/fix-issue <bug>` | Reproduce with a failing test, fix the root cause, validate. |
+| `/review-changes [range\|paths]` | `code-reviewer` (+ `security-auditor` for sensitive paths) on pending changes; one consolidated, read-only report. |
+| `/add-tests <target>` | Tests for a package, file or function per `.claude/rules/testing.md`. |
+| `/add-mock <Interface>` | Hand-written functional mock of a `port` interface. |
+| `/add-config <key> <type> <purpose>` | New setting: field, `ValidateX`, `configs/*.example.yml`, tests. |
+| `/audit-deps [module]` | Vulnerabilities, available updates, gobox version; report only. |
+
 ## Subagents (`.claude/agents/`)
 
 - `code-reviewer`: read-only review of the current diff against `AGENTS.md`
