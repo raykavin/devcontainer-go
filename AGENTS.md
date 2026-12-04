@@ -109,8 +109,8 @@ Run inside the dev container from the repository root.
 
 **Documentation**
 - Code, comments, commit messages and versioned docs in English.
-- Update `README.md`, Swagger annotations and these agent instructions in the
-  same change that alters what they describe.
+- Update `README.md`, `MANUAL.md`, Swagger annotations and these agent
+  instructions in the same change that alters what they describe.
 
 ## Rules and references
 

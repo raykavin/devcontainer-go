@@ -1,0 +1,379 @@
+# Usage Manual
+
+Step-by-step guide to working with this template: creating a project,
+day-to-day development inside the dev container, working with Claude Code,
+building the production image and fixing common problems.
+
+`README.md` is the overview and reference (layout, `init.sh` answers, AI
+tooling behavior, MCP details); this manual links to it instead of repeating
+it. Architecture and coding rules live in `AGENTS.md`.
+
+## Contents
+
+1. [Prerequisites](#1-prerequisites)
+2. [Create a project from the template](#2-create-a-project-from-the-template)
+3. [Join an existing project](#3-join-an-existing-project)
+4. [Configure the environment](#4-configure-the-environment)
+5. [Daily development](#5-daily-development)
+6. [Turn the template into a service](#6-turn-the-template-into-a-service)
+7. [Work with Claude Code](#7-work-with-claude-code)
+8. [Manage the optional AI tooling](#8-manage-the-optional-ai-tooling)
+9. [Extend the AI setup](#9-extend-the-ai-setup)
+10. [Build and publish the production image](#10-build-and-publish-the-production-image)
+11. [Persistent data and resets](#11-persistent-data-and-resets)
+12. [Troubleshooting](#12-troubleshooting)
+
+## 1. Prerequisites
+
+On the host you only need:
+
+- Docker with Compose v2 (Docker Engine on Linux, Docker Desktop on macOS or
+  Windows).
+- VS Code with the Dev Containers extension
+  (`ms-vscode-remote.remote-containers`).
+- Git and a POSIX shell to run `init.sh` (Linux, macOS or WSL).
+- Optional: the `code` command on your `PATH`, so `init.sh` can open the
+  container for you.
+
+Go, Node.js, Claude Code and every Go tool are installed inside the
+container. Nothing else is required on the host.
+
+## 2. Create a project from the template
+
+1. Clone the template under the new project's name and run the configurator:
+
+   ```sh
+   git clone https://github.com/raykavin/devcontainer-go.git my-service
+   cd my-service
+   ./init.sh
+   ```
+
+2. Answer the questions (Enter accepts the default shown in brackets):
+   project name, Go version, timezone, Git identity, remote and initial
+   branch, and whether to install Claude Code and ECC. Where each answer is
+   stored: README, [Configure](README.md#2-configure).
+
+3. At the end, `init.sh` offers to delete itself and open VS Code directly
+   in the dev container. Answer `n` to keep the script; then open the folder
+   in VS Code and run **Dev Containers: Reopen in Container**.
+
+4. Wait for the first build. `post-create.sh` configures Git, the optional
+   private Go proxy, the AI tooling, `go.mod` and the Go tools; follow its
+   progress in the terminal VS Code opens. It takes a few minutes the first
+   time; later rebuilds reuse the cached volumes.
+
+5. Check the environment in the container terminal:
+
+   ```sh
+   go version
+   golangci-lint version
+   make help
+   claude --version        # if you chose Claude Code or ECC
+   ```
+
+6. Finish the manual steps: tokens in `.devcontainer/.env.local` (section 4),
+   application config (`cp configs/api.example.yml configs/api.yml`) and the
+   Claude Code sign-in (section 7).
+
+You can re-run `./init.sh` at any time to change your answers (if you kept
+it), then run **Dev Containers: Rebuild Container**.
+
+## 3. Join an existing project
+
+Projects created from this template usually no longer have `init.sh`. After
+cloning:
+
+```sh
+cp .devcontainer/.env.example .devcontainer/.env.local
+# edit .devcontainer/.env.local: your Git identity and any tokens you need
+cp configs/api.example.yml configs/api.yml
+# edit configs/api.yml with real values for local development
+```
+
+Then open the folder in VS Code and run **Dev Containers: Reopen in
+Container**. The container does not start without `.devcontainer/.env.local`.
+
+Both files are gitignored and stay on your machine. If you want personal
+Claude Code instructions, also copy `CLAUDE.local.example.md` to
+`CLAUDE.local.md` (section 7).
+
+## 4. Configure the environment
+
+### Personal settings: `.devcontainer/.env.local`
+
+Loaded into the container by `docker-compose.yml` (`env_file`). Never commit
+it; `.devcontainer/.env.example` is the versioned template.
+
+| Variable | Used for |
+| --- | --- |
+| `PROJECT_NAME` | `go mod init` on the first start |
+| `TZ` | Container timezone |
+| `GIT_CONFIG_DEV_USERNAME`, `GIT_CONFIG_DEV_EMAIL` | `git config --global user.name/user.email` |
+| `GIT_REPO_ADDRESS`, `GIT_INIT_DEFAULT_BRANCH` | `origin` remote and initial branch |
+| `GIT_CONFIG_TOKEN`, `GO_PRIVATE_PROXY_HOST`, `GO_PRIVATE_PROXY_PORT` | Private Go module proxy (all three required) |
+| `GITHUB_PERSONAL_ACCESS_TOKEN`, `CONTEXT7_API_KEY` | Optional MCP servers |
+
+Rules:
+
+- Values are read literally. Wrap a value in single quotes if it contains
+  `$` or ` #`.
+- Changes apply only to a new container: run **Dev Containers: Rebuild
+  Container**. Reloading the window is not enough.
+- Every lifecycle step is idempotent, so rebuilding is always safe.
+
+### Private Go module proxy
+
+When `GO_PRIVATE_PROXY_HOST`, `GO_PRIVATE_PROXY_PORT`,
+`GIT_CONFIG_DEV_USERNAME` and `GIT_CONFIG_TOKEN` are all set,
+`.devcontainer/proxy-setup.sh` runs on container creation. It starts a local
+nginx TLS proxy for the host, points the host name to it in `/etc/hosts`,
+configures Git to authenticate with your token and sets `GOPRIVATE`,
+`GONOSUMDB` and `GONOPROXY`. The token is written only to the container's
+Git configuration, never to the repository.
+
+### Application configuration: `configs/api.yml`
+
+- Copy it from `configs/api.example.yml`. The real file is gitignored and
+  holds secrets (OIDC client secret, DSN).
+- Sections: `application`, `server`, `oidc`, `cors`, `databases`. Every
+  field is documented in `internal/config/config.go`.
+- Add new settings with `/add-config` in Claude Code, or by hand following
+  `.claude/rules/go.md` ("Configuration"): field, validation and example
+  entry in the same change.
+
+## 5. Daily development
+
+All commands run in the container terminal (fish shell) from the repository
+root.
+
+| Task | Command |
+| --- | --- |
+| Compile and vet | `go build ./...` and `go vet ./...` |
+| Run tests (race detector) | `make test` |
+| Lint | `make lint` |
+| Run the API | `make run` (port 3000, forwarded to the host) |
+| Generate Swagger docs | `make swagger` (installs `swag` on first use) |
+| Debug | VS Code **Run and Debug** → "API Launcher" (Delve, passes `-config configs/api.yml`) |
+
+Notes:
+
+- `cmd/api/main.go` is a placeholder until you wire it (section 6). The
+  debug launcher passes `-config configs/api.yml`; `make run` passes no
+  flags, so give the flag a default or update the target when you wire
+  `cmd/api`.
+- Go tools (`gopls`, `goimports`, `dlv`, `staticcheck`, `golangci-lint`)
+  live in `/go/bin`, a persistent volume. Files are formatted on save.
+- The template has no `.golangci.yml` yet, so golangci-lint runs with its
+  defaults until you add one.
+
+### Where new code goes
+
+The layers and dependency rules are in `AGENTS.md`. A typical feature
+touches, in order:
+
+| Step | Location |
+| --- | --- |
+| Entity, value objects, business rules | `internal/domain/` |
+| Repository or external service interface | `internal/port/` |
+| Business operation (one file per operation) | `internal/usecase/<context>/` |
+| Database or third-party implementation | `internal/adapter/outbound/<tech>/` |
+| Request/response structs | `internal/dto/` |
+| HTTP handler, presenter and route | `internal/adapter/inbound/http/` |
+| Wiring | `internal/app/` (databases → repositories → services → use cases → handlers) |
+| Tests | Next to the code (`*_test.go`) |
+
+Before writing infrastructure code (logger, config, pagination, OIDC,
+database factory, HTTP client, retry), check whether
+[gobox](https://github.com/raykavin/gobox) already provides it
+(`.claude/docs/gobox.md`).
+
+### Definition of done
+
+A change is complete when `go build ./...`, `go vet ./...`, `make lint` and
+`make test` pass, new behavior has tests, public contracts are preserved,
+and the docs are updated. The full list and the changes that need approval
+are in `AGENTS.md` ("Working agreement").
+
+## 6. Turn the template into a service
+
+The skeleton has real infrastructure wrappers, but the application is not
+wired yet. Run `/bootstrap-project` in Claude Code, or follow
+`.claude/skills/bootstrap-project/checklist.md` by hand. It covers:
+
+- decisions to confirm (module path, ID type, schema strategy, workers,
+  production database);
+- renaming the module (`go mod edit -module ...`) and wiring
+  `cmd/api/main.go` (config, logger, database, `internal/app`, HTTP and
+  health servers with graceful shutdown);
+- configuration, authentication, health checks, lint config, CI and docs;
+- known template issues to fix before the first production build
+  (section 10).
+
+## 7. Work with Claude Code
+
+### First session
+
+1. Open the Claude Code panel in VS Code, or run `claude` in the terminal,
+   and sign in. Sign-in is never automated; credentials persist in the
+   `claude_code` volume, so you sign in once per machine, not per rebuild.
+2. Accept the folder trust prompt. Until you do, the project's permissions,
+   hook and MCP approvals in `.claude/settings.json` are ignored.
+3. Optional: create `CLAUDE.local.md` from `CLAUDE.local.example.md`
+   (`init.sh` does it for you) with personal preferences. It is gitignored
+   and loads in every session.
+
+Claude reads `CLAUDE.md` and `AGENTS.md` at startup, and the rules in
+`.claude/rules/` when it touches matching files. You don't need to repeat
+the project's conventions in your prompts.
+
+### Skills and commands
+
+Type `/` in Claude Code to list them.
+
+| Use | Type |
+| --- | --- |
+| Implement a feature end to end | `/implement-feature Add GET /api/v1/customers/{id} returning the customer or 404` |
+| Fix a bug test-first | `/fix-issue Creating a customer with a duplicate email returns 500 instead of 409` |
+| Review pending changes | `/review-changes` (or `/review-changes main..HEAD`, or file paths) |
+| Add tests | `/add-tests internal/usecase/customer` |
+| Hand-written mock of a port | `/add-mock CustomerRepository` |
+| New configuration setting | `/add-config server.max_body_bytes int64 request body limit, default 1 MiB, optional` |
+| Dependency audit | `/audit-deps` |
+| Run the definition-of-done checks | `/validate` |
+| Bootstrap the template | `/bootstrap-project` |
+| Build and push the image (on the host) | `/deploy` |
+
+Claude can also start `/implement-feature` and `/validate` on its own when a
+request matches them. The others run only when you type them. Details and
+the reasoning behind the split are in `CLAUDE.md`.
+
+### A typical feature workflow
+
+1. Describe the feature with `/implement-feature`. For large changes, ask
+   for a plan first (plan mode: Shift+Tab in the CLI) and approve it.
+2. Answer the questions Claude raises: API contract, schema changes and
+   anything listed under "Ask for explicit approval before" in `AGENTS.md`.
+3. Run `/review-changes` and ask Claude to fix the findings you agree with.
+4. Make sure `/validate` passed, then review the diff and commit yourself.
+
+### Guardrails
+
+| Behavior | Examples |
+| --- | --- |
+| Runs without asking | `go build/vet/test`, `golangci-lint`, `make test/lint/swagger`, read-only Git |
+| Asks first | `git push`, `git reset --hard`, `git clean`, `make build/deploy` |
+| Denied | Reading `.devcontainer/.env.local`, `configs/api.yml`, `.env*` |
+| Blocked by the hook | `--no-verify`, deleting `/go/bin`, `/go/pkg`, `~/.claude` or `.git`, printing secret files |
+
+When the hook blocks a command, Claude explains why it needed it. If you
+agree, run the command yourself. Personal permission tweaks go in
+`.claude/settings.local.json` (gitignored), never in the shared
+`settings.json`.
+
+### MCP servers
+
+None is active by default. The fastest useful one is `gopls` (Go code
+intelligence, no credentials):
+
+```sh
+claude mcp add --scope local gopls -- gopls mcp
+```
+
+To share it with the team, or to enable GitHub or Context7, follow README,
+[MCP servers](README.md#mcp-servers). Check with `/mcp` inside Claude Code.
+
+### Other agents
+
+Codex, Cursor, Copilot and other agents read `AGENTS.md` at the repository
+root. It points to the rules and references under `.claude/` as plain
+Markdown files, so those agents can follow the same conventions.
+
+## 8. Manage the optional AI tooling
+
+| Task | How |
+| --- | --- |
+| Change what is installed | Re-run `./init.sh` (or edit `AI_INSTALL_CLAUDE`, `AI_INSTALL_ECC` and the `ai:claude-extension` line in `.devcontainer/devcontainer.json`), then rebuild |
+| Retry a failed install | `make ai-setup` in the container |
+| Update the Claude Code CLI | `claude update` (the VS Code extension updates through VS Code) |
+| Check installed plugins | `claude plugin list` |
+| Pause ECC / remove ECC | `claude plugin disable ecc@ecc` / `claude plugin uninstall ecc@ecc` |
+| Configure ECC hooks | `/plugin configure ecc@ecc` inside Claude Code |
+
+Turning a choice off stops future installs; it does not uninstall what is
+already in the `claude_code` volume. ECC adds roughly 35k tokens of context
+to every session; read README, [AI tooling](README.md#ai-tooling) before
+enabling it.
+
+## 9. Extend the AI setup
+
+Keep shared, tool-agnostic guidance in `AGENTS.md` and Claude Code-specific
+notes in `CLAUDE.md`. Everything else has a dedicated place:
+
+| To add | Create | Notes |
+| --- | --- | --- |
+| A mandatory rule for an area | `.claude/rules/<area>.md` | Start with a `paths:` list so it loads only for matching files; add it to the table in `AGENTS.md` |
+| Background or patterns | `.claude/docs/<topic>.md` | Never loaded automatically; reference it from a rule or skill |
+| A multi-step procedure | `.claude/skills/<name>/SKILL.md` | `name` and `description` frontmatter; add `disable-model-invocation: true` if only people should start it |
+| A prompt shortcut | `.claude/commands/<name>.md` | `description`, `argument-hint`, `$ARGUMENTS` in the body; this repository marks commands `disable-model-invocation: true` |
+| A specialized reviewer or helper | `.claude/agents/<name>.md` | `name`, `description`, `tools`; read-only agents also set `disallowedTools: Write, Edit` |
+| A command that must never run | `.claude/hooks/validate-bash.sh` | Add a pattern and a `block` message; keep the list short |
+| A shared permission | `.claude/settings.json` | `allow`, `ask` or `deny` rules |
+
+Use the existing files as models, avoid names that clash with built-in
+commands (`/review`, `/init`, `/security-review`, ...) and list new skills
+and commands in `CLAUDE.md`.
+
+## 10. Build and publish the production image
+
+Docker is not available inside the dev container: run these on the host.
+
+```sh
+make build PROJECT_NAME=my-service VERSION=1.2.0   # image my-service-api:1.2.0
+make deploy PROJECT_NAME=my-service VERSION=1.2.0  # docker push my-service-api:1.2.0
+```
+
+- `make deploy` pushes the image name as built, which targets Docker Hub.
+  For another registry, `docker tag` the image with the registry prefix and
+  push that name (`.claude/skills/deploy/deploy-config.md`).
+- The container runs `/usr/local/bin/<name> -config /<name>/config.yml`.
+  Mount the real config file there; it is never baked into the image.
+- Known template issues to fix first (both listed in the bootstrap
+  checklist): `.dockerignore` excludes `scripts/` while the Dockerfile copies
+  `scripts/sh/healthcheck.sh`, so the build fails; and the healthcheck uses
+  port 3001 while `configs/api.example.yml` uses 8081.
+- In Claude Code, `/deploy` runs the pre-flight checks and asks before
+  building or pushing.
+
+## 11. Persistent data and resets
+
+Three named volumes survive rebuilds:
+
+| Volume | Mounted at | Holds |
+| --- | --- | --- |
+| `go_bin` | `/go/bin` | Go tools |
+| `go_pkg` | `/go/pkg` | Module and build cache, downloaded toolchains |
+| `claude_code` | `/home/vscode/.claude` | Claude Code credentials, settings, history, plugins |
+
+- Sign out of Claude Code: `/logout` inside Claude Code.
+- Full reset: close VS Code, find the project's volumes with
+  `docker volume ls` (their names start with the Compose project name) and
+  remove them with `docker volume rm`. You will need to sign in to Claude
+  Code again, and Go tools and modules will be downloaded again.
+- Free disk space used by old image layers: `docker builder prune` on the
+  host.
+
+## 12. Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| Container doesn't start; Compose says `.env.local` is not found | Create it: `cp .devcontainer/.env.example .devcontainer/.env.local` |
+| Changed `.env.local` but nothing changed | Run **Dev Containers: Rebuild Container**; env files are read when the container is created |
+| Port 3000 already allocated | Another container from this template is running. Stop it or change the published port in `docker-compose.yml` |
+| Build log shows "AI tooling setup incomplete" | Usually network or proxy. Fix it and run `make ai-setup`; the rest of the container works |
+| `claude: command not found` | Claude Code wasn't selected or its install failed: `make ai-setup`, then open a new terminal |
+| Claude ignores project permissions, hook or MCP approvals | The folder isn't trusted yet: accept the trust prompt in a new session |
+| `claude mcp list` warns `Missing environment variables` | Set the variable in `.devcontainer/.env.local` and rebuild |
+| ECC's `chrome-devtools` MCP server shows as failed | Expected: it needs Chrome and `npx`, which this container doesn't have. Harmless |
+| A Bash command was blocked by `validate-bash.sh` | Intended guardrail (section 7). Run the command yourself if you really need it |
+| `go mod tidy` or `go get` can't reach private modules | Check the private proxy variables (section 4), then rebuild |
+| `make build` fails on `healthcheck.sh` | Known template issue (section 10) |

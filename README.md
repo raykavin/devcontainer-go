@@ -4,6 +4,8 @@
 
 Single-container Go template optimized for AI coding agents, with an interactive setup and persistent caches.
 
+> **Usage manual:** [MANUAL.md](MANUAL.md) walks through creating a project, daily development, working with Claude Code, building the production image and troubleshooting. This README is the overview and reference.
+
 ## Purpose
 
 Provide one consistent environment where an AI agent (or you) can build, run, test, and lint a Go backend from the same shell. No container hopping, no per-machine setup. The repository ships with a hexagonal project skeleton, infrastructure wrappers over [`gobox`](https://github.com/raykavin/gobox), and organized instructions for AI agents.
@@ -17,6 +19,7 @@ cmd/                    Application entrypoints (e.g. cmd/api)
 internal/               Application code (hexagonal architecture)
 configs/                Configuration files (*.example.yml versioned, real files gitignored)
 scripts/sh/             Build/deploy/test/swagger/healthcheck scripts, invoked by the Makefile
+MANUAL.md               Usage manual: setup, daily workflow, Claude Code, production image, troubleshooting
 AGENTS.md               Shared instructions for every AI coding agent
 CLAUDE.md               Claude Code entry point (imports AGENTS.md)
 CLAUDE.local.example.md Template for personal Claude instructions (CLAUDE.local.md, gitignored)
@@ -27,6 +30,8 @@ init.sh                 Interactive configurator (runs on the host)
 ```
 
 ## How to Use
+
+Quick start below; the step-by-step version, including joining an existing project, is in [MANUAL.md](MANUAL.md).
 
 ### 1. Clone
 
