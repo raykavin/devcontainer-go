@@ -1,0 +1,60 @@
+# CLAUDE.md
+
+Claude Code entry point. The project context, architecture, commands and
+rules shared with other agents live in `AGENTS.md`, imported below. Add only
+Claude Code-specific guidance to this file.
+
+@AGENTS.md
+
+## How context is loaded
+
+- **Every session:** this file, `AGENTS.md` (import above) and, if present,
+  your personal `CLAUDE.local.md`.
+- **On demand:** `.claude/rules/*.md` declare `paths:` and load when you read
+  or edit a matching file. When you are about to *create* files in an area,
+  read its rule first (table in `AGENTS.md`).
+- **Never automatically:** `.claude/docs/*.md` references. Open one when a
+  rule or skill points to it.
+
+## Skills (`.claude/skills/`)
+
+| Skill | When |
+| --- | --- |
+| `/implement-feature` | Adding or changing an endpoint, use case, entity, repository or integration. |
+| `/validate` | Before reporting any code change as done. |
+| `/bootstrap-project` | Turning a fresh clone of the template into a real service. User-invoked only. |
+| `/deploy` | Building/pushing the production image. User-invoked only. |
+
+## Subagents (`.claude/agents/`)
+
+- `code-reviewer`: read-only review of the current diff against `AGENTS.md`
+  and `.claude/rules/`. Use it after implementing a feature.
+- `security-auditor`: read-only audit of auth, CORS/CSRF, secrets, logging
+  and webhook handling. Use it for changes touching those areas.
+
+## Guardrails (`.claude/settings.json`)
+
+- Pre-approved: Go build/vet/test, lint, `make test|lint|swagger`,
+  read-only Git. Asks first: `git push`, `git reset --hard`, `git clean`,
+  `make build|deploy`. Denied: reading `.devcontainer/.env.local`,
+  `configs/api.yml` and `.env*` files.
+- `PreToolUse` hook `.claude/hooks/validate-bash.sh` blocks `--no-verify`,
+  deleting the Go/Claude caches or `.git`, and printing local secret files.
+  When a command is blocked, do not look for a workaround; explain why the
+  command was needed and let the user decide.
+
+## MCP servers
+
+- No server is active by default. `.mcp.example.json` documents `gopls`,
+  GitHub and Context7; a developer enables them in `.mcp.json` or at local
+  scope (`README.md`, "MCP servers").
+- When `gopls` is available (pre-approved through `enabledMcpjsonServers`),
+  prefer its tools for Go code intelligence before grepping:
+  `go_workspace`, `go_search`, `go_file_context`, `go_package_api`,
+  `go_symbol_references`, `go_diagnostics`, `go_vulncheck`.
+
+## Plugins
+
+If ECC or another plugin is installed, its skills, agents and hooks are
+generic. When they conflict with this repository's `AGENTS.md`, `CLAUDE.md`
+or `.claude/rules/`, follow the repository.

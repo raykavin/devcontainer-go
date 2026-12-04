@@ -14,6 +14,11 @@ docker-compose*.yml
 .env.*
 **/.env.local
 
+# AI agent configuration
+.claude/
+.mcp.json
+.mcp.example.json
+
 # Config & scripts
 configs/
 scripts/
