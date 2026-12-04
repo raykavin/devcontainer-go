@@ -82,7 +82,6 @@ make test      # Run tests
 make lint      # golangci-lint
 make build     # Production image
 make deploy    # Push the production image
-make mocks     # Generate mocks (MOCK_ARGS=...)
 make swagger   # Generate Swagger docs
 ```
 

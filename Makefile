@@ -9,7 +9,6 @@ help:
 	@echo "  lint               Run golangci-lint"
 	@echo "  build              Build production image (Dockerfile)"
 	@echo "  deploy             Push the production image (scripts/sh/deploy.sh)"
-	@echo "  mocks              Generate mocks (pass args as MOCK_ARGS)"
 	@echo "  swagger            Generate Swagger docs (scripts/sh/swagger.sh)"
 
 .PHONY: run
@@ -33,10 +32,6 @@ build:
 .PHONY: deploy
 deploy:
 	@scripts/sh/deploy.sh $(PROJECT_NAME)-api $(VERSION)
-
-.PHONY: mocks
-mocks:
-	@scripts/sh/generate-mocks.sh $(MOCK_ARGS)
 
 .PHONY: swagger
 swagger:
