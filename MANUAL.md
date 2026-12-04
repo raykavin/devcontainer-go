@@ -18,10 +18,11 @@ it. Architecture and coding rules live in `AGENTS.md`.
 6. [Turn the template into a service](#6-turn-the-template-into-a-service)
 7. [Work with Claude Code](#7-work-with-claude-code)
 8. [Manage the optional AI tooling](#8-manage-the-optional-ai-tooling)
-9. [Extend the AI setup](#9-extend-the-ai-setup)
-10. [Build and publish the production image](#10-build-and-publish-the-production-image)
-11. [Persistent data and resets](#11-persistent-data-and-resets)
-12. [Troubleshooting](#12-troubleshooting)
+9. [Use ECC with this template](#9-use-ecc-with-this-template)
+10. [Extend the AI setup](#10-extend-the-ai-setup)
+11. [Build and publish the production image](#11-build-and-publish-the-production-image)
+12. [Persistent data and resets](#12-persistent-data-and-resets)
+13. [Troubleshooting](#13-troubleshooting)
 
 ## 1. Prerequisites
 
@@ -207,7 +208,7 @@ wired yet. Run `/bootstrap-project` in Claude Code, or follow
   health servers with graceful shutdown);
 - configuration, authentication, health checks, lint config, CI and docs;
 - known template issues to fix before the first production build
-  (section 10).
+  (section 11).
 
 ## 7. Work with Claude Code
 
@@ -245,7 +246,8 @@ Type `/` in Claude Code to list them.
 
 Claude can also start `/implement-feature` and `/validate` on its own when a
 request matches them. The others run only when you type them. Details and
-the reasoning behind the split are in `CLAUDE.md`.
+the reasoning behind the split are in `CLAUDE.md`. With ECC installed, its
+commands show up in the same menu as `/ecc:<name>` (section 9).
 
 ### A typical feature workflow
 
@@ -302,9 +304,89 @@ Markdown files, so those agents can follow the same conventions.
 Turning a choice off stops future installs; it does not uninstall what is
 already in the `claude_code` volume. ECC adds roughly 35k tokens of context
 to every session; read README, [AI tooling](README.md#ai-tooling) before
-enabling it.
+enabling it, and section 9 for how to use it here.
 
-## 9. Extend the AI setup
+## 9. Use ECC with this template
+
+[ECC](https://github.com/affaan-m/ECC) is a generic, multi-language plugin
+(version 2.2.3: 72 agents, 328 skills, 99 commands, plus hooks). Nothing in
+the repository has to change to use it: once installed, all of it is
+available under the `ecc:` namespace. Only a few pieces matter for a Go
+backend, and some of them conflict with this repository's rules.
+
+### Calling ECC components
+
+| Component | How |
+| --- | --- |
+| Commands and skills | Type `/ecc:<name>`, e.g. `/ecc:go-review`, `/ecc:plan "Add customer import"` |
+| Subagents | Claude may delegate to them based on their description. Ask explicitly with `@agent-ecc:<name>` or "use the ecc:go-reviewer agent" |
+| Hooks | Run automatically in every session, alongside the project's hook |
+
+The prefix keeps ECC apart from the repository: `code-reviewer` is the
+project's subagent, `ecc:code-reviewer` is ECC's.
+
+### What is useful here
+
+Start with the repository's own tool; use ECC as a complement.
+
+| Need | Repository first | ECC complement |
+| --- | --- | --- |
+| Plan a large change | Plan mode, then `/implement-feature` | `/ecc:plan "<feature>"`: a written plan from the `planner` agent before any code |
+| Review changes | `/review-changes` | `/ecc:go-review`: a second review focused on Go idioms, concurrency and error handling (`go-reviewer` agent) |
+| Fix build, vet or lint errors | `/validate` to see the failures | `/ecc:go-build`: minimal fixes by the `go-build-resolver` agent |
+| Test patterns | `/add-tests`, `/fix-issue` | `/ecc:golang-testing`: table-driven tests, benchmarks, fuzzing |
+| Go idioms | `.claude/rules/go.md` | `/ecc:golang-patterns` |
+
+### Conflicts and which side wins
+
+The repository's `AGENTS.md`, `CLAUDE.md` and `.claude/rules/` win when ECC
+says something different; `CLAUDE.md` tells Claude so. Known differences:
+
+- **Coverage.** `/ecc:go-test` and the `tdd-guide` agent aim for 80%+
+  coverage. This repository has no coverage gate unless a task asks for one
+  (`.claude/rules/testing.md`); treat the number as a suggestion.
+- **Proactive agents.** The descriptions of `go-reviewer`, `code-reviewer`,
+  `planner` and `tdd-guide` ask Claude to use them proactively. If Claude
+  delegates to them where you expected the repository's workflow, name the
+  tool you want (`/implement-feature`, `/review-changes`).
+- **Architecture.** ECC's patterns are generic and don't know gobox or this
+  project's layers. Follow `AGENTS.md` and `.claude/docs/gobox.md`.
+- **Rule packs.** Don't copy ECC's `common` rule pack into `~/.claude/rules`
+  (README, [AI tooling](README.md#ai-tooling)).
+
+### Context cost
+
+- ECC adds about 35k tokens of always-on context
+  (`claude plugin details ecc@ecc`).
+- Every skill and command name is listed in every turn. Their descriptions
+  share a budget of 1% of the context window, and the least-used
+  descriptions are dropped first. With hundreds of ECC entries, Claude rarely
+  finds one on its own: call the ones you want by name.
+- Pause ECC when you don't need it: `claude plugin disable ecc@ecc` (and
+  `enable` later). To turn it off only in this project, on your machine,
+  add this to `.claude/settings.local.json`:
+
+  ```json
+  { "enabledPlugins": { "ecc@ecc": false } }
+  ```
+
+### Hooks and profiles
+
+ECC's hooks need Node.js 18 or later (installed by `setup-ai.sh`). Choose how
+much they do with `/plugin configure ecc@ecc`:
+
+| Option | Effect |
+| --- | --- |
+| `hook_profile: standard` (default) | Adds GateGuard, which asks Claude for concrete facts before the first edit of each file and before Bash commands, and config protection, which blocks edits to existing linter and formatter configs. Its end-of-turn format and type check covers JS/TS only |
+| `hook_profile: minimal` | Keeps a small set of session hooks (session summary and evaluation, cost tracking, hookify rules) |
+| `hooks_enabled: false` | Keeps ECC's skills, commands and agents without any hook |
+
+`minimal` is a reasonable start for this repository: the project's own hook
+already blocks destructive commands, and most of the `standard` extras
+target JS/TS or add questions before edits. Switch to `standard` if you
+want GateGuard's checks.
+
+## 10. Extend the AI setup
 
 Keep shared, tool-agnostic guidance in `AGENTS.md` and Claude Code-specific
 notes in `CLAUDE.md`. Everything else has a dedicated place:
@@ -323,7 +405,7 @@ Use the existing files as models, avoid names that clash with built-in
 commands (`/review`, `/init`, `/security-review`, ...) and list new skills
 and commands in `CLAUDE.md`.
 
-## 10. Build and publish the production image
+## 11. Build and publish the production image
 
 Docker is not available inside the dev container: run these on the host.
 
@@ -344,7 +426,7 @@ make deploy PROJECT_NAME=my-service VERSION=1.2.0  # docker push my-service-api:
 - In Claude Code, `/deploy` runs the pre-flight checks and asks before
   building or pushing.
 
-## 11. Persistent data and resets
+## 12. Persistent data and resets
 
 Three named volumes survive rebuilds:
 
@@ -362,7 +444,7 @@ Three named volumes survive rebuilds:
 - Free disk space used by old image layers: `docker builder prune` on the
   host.
 
-## 12. Troubleshooting
+## 13. Troubleshooting
 
 | Symptom | Cause and fix |
 | --- | --- |
@@ -376,4 +458,4 @@ Three named volumes survive rebuilds:
 | ECC's `chrome-devtools` MCP server shows as failed | Expected: it needs Chrome and `npx`, which this container doesn't have. Harmless |
 | A Bash command was blocked by `validate-bash.sh` | Intended guardrail (section 7). Run the command yourself if you really need it |
 | `go mod tidy` or `go get` can't reach private modules | Check the private proxy variables (section 4), then rebuild |
-| `make build` fails on `healthcheck.sh` | Known template issue (section 10) |
+| `make build` fails on `healthcheck.sh` | Known template issue (section 11) |
