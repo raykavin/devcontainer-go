@@ -20,6 +20,12 @@ Work through the steps in order. Architecture and layer rules are in
   (orchestration), `adapter/inbound/http` (API contract),
   `adapter/outbound` (database/integration).
 
+For complex or cross-package changes, use plan mode or ECC planning when
+available and useful, not both by default. For simple changes, proceed
+directly. Apply only layers relevant to the actual project; do not add
+HTTP, persistence or wiring scaffolding to a library or worker unless
+required.
+
 ## 2. Identify affected contracts
 
 - Existing route (request/response shape, status code, verb)? A break needs
@@ -35,6 +41,11 @@ Work through the steps in order. Architecture and layer rules are in
   cases, find-or-create flows, `TransactionRunner`, authenticated routes.
 - Check gobox before creating any helper or wrapper
   (`.claude/docs/gobox.md`), and `go.mod` before adding a dependency.
+
+- Apply Ponytail guidance when enabled. Reuse existing packages, gobox and
+  standard library features; introduce abstractions only for concrete needs.
+  Preserve required boundaries, public APIs, error handling and concurrency
+  guarantees.
 
 ## 4. Domain
 
@@ -80,9 +91,12 @@ use case → happy path + business error; concurrency → always tested.
 
 ## 9. Validate and document
 
-- Run `/validate` (build, vet, lint, race tests).
-- `make swagger` if an endpoint changed; check `@Failure` against the error
-  mapping.
+- For substantial changes, review for unnecessary code using Ponytail when
+  available in read-only mode. Add an ECC Go specialist only for a concrete
+  gap in the native review. Resolve in-scope findings before validation.
+- Run `/validate` (build, vet, lint, race tests, and Swagger when an endpoint
+  changed). Check `@Failure` against error mapping. Repeat affected checks
+  if further edits invalidate their results.
 - Update `README.md` sections (architecture, configuration, API) and the
   agent instructions if the change alters what they describe.
 - Optionally ask the `code-reviewer` subagent (and `security-auditor` for

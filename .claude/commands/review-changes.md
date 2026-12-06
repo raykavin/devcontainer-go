@@ -28,7 +28,13 @@ Working tree (`git status --short`):
    `configs/`, or the change touches logging of user data or webhook
    handling, also delegate to the `security-auditor` subagent, in parallel
    with the code review.
-4. **Consolidate** into a single report grouped as **Blocking**,
-   **Should fix** and **Nit**, removing duplicates between the two reviews.
+4. **Efficiency review.** For substantial changes, check unnecessary
+   abstractions, duplication, dependencies and scope creep. Use Ponytail
+   review when available in read-only mode; otherwise review directly.
+   Add an ECC Go specialist only for a concrete gap in native review
+   (e.g. concurrency or idiomatic Go). Require read-only behavior, pass
+   the exact scope and avoid overlapping reviews.
+5. **Consolidate** into a single report grouped as **Blocking**,
+   **Should fix** and **Nit**, removing duplicates between reviews.
    Keep `path:line` references and the concrete fix for each finding.
-5. Do not modify files. End by asking which findings to fix.
+6. Do not modify files. End by asking which findings to fix.

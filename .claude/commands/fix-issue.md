@@ -24,6 +24,10 @@ Issue: $ARGUMENTS
    that owns it. Don't patch symptoms in a handler when the defect is in a
    use case or adapter. Report unrelated problems you notice instead of
    fixing them.
+   Prefer existing helpers, gobox and standard library features. Apply
+   Ponytail when enabled, preserving regression tests and required error
+   handling. Use ECC Go build/testing assistance only for non-trivial
+   diagnostic gaps.
 5. **Validate.** Run the new test, then `/validate`.
 6. **Report:** root cause, the fix (`path:line`), the regression test, the
    validation results, and any public contract affected (a break needs
