@@ -28,7 +28,12 @@ Issue: $ARGUMENTS
    Ponytail when enabled, preserving regression tests and required error
    handling. Use ECC Go build/testing assistance only for non-trivial
    diagnostic gaps.
-5. **Validate.** Run the new test, then `/validate`.
-6. **Report:** root cause, the fix (`path:line`), the regression test, the
+5. **Review.** Apply the risk criteria in `CLAUDE.md`: delegate
+   `code-reviewer` for non-trivial fixes and `security-auditor` for
+   security-sensitive changes regardless of size. Reuse evidence, resolve
+   in-scope findings subject to approval gates and avoid duplicate reviews.
+   Small low-risk fixes need only direct inspection.
+6. **Validate.** Run the new test, then `/validate`.
+7. **Report:** root cause, the fix (`path:line`), the regression test, the
    validation results, and any public contract affected (a break needs
    approval per `AGENTS.md`).
