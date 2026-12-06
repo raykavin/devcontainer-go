@@ -91,16 +91,17 @@ use case → happy path + business error; concurrency → always tested.
 
 ## 9. Validate and document
 
-- For substantial changes, review for unnecessary code using Ponytail when
-  available in read-only mode. Add an ECC Go specialist only for a concrete
-  gap in the native review. Resolve in-scope findings before validation.
+- Select native reviewers using the risk criteria in `CLAUDE.md`.
+  Delegate `code-reviewer` for substantial implementation and
+  `security-auditor` for security-sensitive changes, even small ones.
+  Run independent reviews in parallel when useful. Use Ponytail or ECC
+  only for concrete gaps. Consolidate findings and fix in-scope issues
+  subject to approval gates before final validation.
 - Run `/validate` (build, vet, lint, race tests, and Swagger when an endpoint
   changed). Check `@Failure` against error mapping. Repeat affected checks
   if further edits invalidate their results.
 - Update `README.md` sections (architecture, configuration, API) and the
   agent instructions if the change alters what they describe.
-- Optionally ask the `code-reviewer` subagent (and `security-auditor` for
-  auth/secrets changes) to review the diff.
 
 ## 10. Report
 

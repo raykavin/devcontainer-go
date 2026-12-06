@@ -357,6 +357,42 @@ needed decisions. Compare token usage, diff size, dependencies and
 regressions across comparable tasks rather than minimizing lines alone.
 No global model or compaction threshold is imposed.
 
+### Communication efficiency with Caveman
+
+Caveman is an optional skill, not an always-on hook. Claude is instructed
+to select it automatically for routine development communication when
+installed, enabled and callable. You can also invoke `/caveman` manually
+and say "stop caveman" to return to normal communication; that preference
+must be respected. Keep progress updates, summaries and validation reports
+concise, but retain technical details, failures and blockers. Documentation,
+source code, commit messages, pull requests and application content retain
+their normal quality and style. Expand architectural or security explanations
+when needed. If the skill is unavailable, use concise communication directly.
+
+Ponytail targets implementation complexity; Caveman targets conversational
+output; ECC provides targeted development assistance. None is a substitute
+for project rules or validation.
+
+### Native review agents
+
+The project reviewers are the primary review layer; ECC and Ponytail
+supplement concrete gaps, not every review.
+
+| Agent | Model | Automatic trigger |
+| --- | --- | --- |
+| code-reviewer | Sonnet | Substantial features, non-trivial fixes, contract changes and refactors |
+| security-auditor | inherit | Security-sensitive changes, regardless of size |
+
+Explicit review requests also trigger the relevant reviewer. Trivial
+low-risk fixes can be inspected directly. Reviewers are read-only,
+do not spawn other agents, and report evidence, impact and suggested
+fixes using Critical, Blocking, Should fix and Nit; security severity
+is retained separately. The parent may run independent reviews in parallel,
+deduplicate findings, correct in-scope issues and validate. Reuse review
+results only for unchanged inputs. Model choices are per agent, not a
+global subagent model override. If delegation is unavailable, report the
+limitation and review directly.
+
 ### Calling ECC components
 
 | Component | How |

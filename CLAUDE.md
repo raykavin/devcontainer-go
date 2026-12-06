@@ -42,10 +42,27 @@ procedures that Claude should also pick up on its own belong in skills.
 
 ## Subagents (`.claude/agents/`)
 
-- `code-reviewer`: read-only review of the current diff against `AGENTS.md`
-  and `.claude/rules/`. Use it after implementing a feature.
-- `security-auditor`: read-only audit of auth, CORS/CSRF, secrets, logging
-  and webhook handling. Use it for changes touching those areas.
+Project reviewers are the primary review layer. Select them automatically
+after implementation and before final validation, according to risk:
+
+- `code-reviewer` (Sonnet): substantial features, non-trivial fixes,
+  cross-package refactors, changed contracts and explicit code reviews.
+  Review correctness, architecture, reuse, complexity and tests.
+- `security-auditor` (inherit): security-sensitive changes, including
+  auth, permissions, inputs, secrets, sensitive data, database queries,
+  external integrations, webhooks and security-relevant dependencies.
+  Run even for a small change if the risk warrants it.
+
+Trivial changes need only direct inspection and applicable validation.
+Explicit review requests take precedence over the automatic scope.
+Run independent reviews in parallel when useful, pass the exact scope
+and evidence, and reuse findings only while relevant inputs are unchanged.
+Native reviewers are read-only and do not delegate recursively. The parent
+agent consolidates findings (Critical, Blocking, Should fix, Nit), resolves
+in-scope issues subject to approval gates, and validates the final change.
+Use Ponytail or ECC specialists only for concrete gaps in native review,
+not as a mandatory second review. If delegation is unavailable, inspect
+directly and disclose that limitation. Never claim a review ran if it did not.
 
 ## Guardrails (`.claude/settings.json`)
 
@@ -97,6 +114,16 @@ concurrency safety, security and meaningful tests.
   build or testing assistance when useful. Prefer the project workflows
   and avoid unrelated language, UI and browser specialists for Go tasks.
   Minimal hooks are recommended; keep the project's guardrails active.
+- **Caveman:** when installed, enabled and callable by the model, activate
+  it for routine development communication unless the developer opts out.
+  Respect the selected mode and requests to stop; do not reactivate it
+  after an opt-out. Keep progress updates, implementation reports, errors
+  and validation summaries concise without omitting technical details,
+  blockers or failed checks. Expand when requested or when architectural
+  and security decisions need context. Never compress source code,
+  comments, documentation, specifications, commit messages, PR descriptions,
+  or user-facing application content. If unavailable, communicate concisely
+  without claiming the skill was invoked.
 - **Context:** prefer gopls when available, scope exploration to affected
   packages, delegate independent tasks only when useful, and compact at
   logical milestones while retaining contracts, decisions and pending

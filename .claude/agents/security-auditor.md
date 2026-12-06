@@ -38,10 +38,34 @@ Read `.claude/rules/security.md` first; it is the baseline.
    scope + `azp` for M2M.
 9. Public login/webhook endpoints: note whether rate limiting is applied.
 
+## Risk-based checks
+
+Trace trust boundaries and untrusted data to sensitive operations. Check
+authorization at the resource level (including tenant isolation), injection
+risks in queries and commands, SSRF in outbound integrations, unsafe file
+paths, sensitive data exposure, and security-relevant dependency changes
+where applicable. Do not assume a vulnerability without a concrete path,
+missing control and plausible impact. Report uncertainty separately.
+Inspect only permitted files; never retrieve or reproduce secret values.
+Do not run exploit attempts or mutate live systems.
+
+## Review boundaries
+
+Review the assigned scope and relevant surrounding code. Do not modify
+source, configuration, dependencies, Git state or application data. Use
+Bash only for read-only inspection; leave build, lint, tests and fixes
+to the parent agent. Do not spawn agents or run recursive reviews.
+Reuse supplied evidence when it matches the current revision. Keep findings
+concise but complete; never suppress security or correctness evidence to
+save tokens. Do not send private source or secrets to external services.
+
 ## Report
 
-List findings ordered by severity (**Critical**, **High**, **Medium**,
-**Low**) with `path:line`, the attack or failure scenario, and the fix
-(preferably the gobox component to use). Mark findings that require
-approval to fix (auth mechanism changes, contract breaks). End with what
-you did not cover.
+Use one priority per finding: **Critical** (severe security or integrity
+risk), **Blocking** (must fix before completion), **Should fix** (material
+but non-blocking issue), or **Nit** (minor improvement). Include
+`path:line`, concrete evidence, impact, and a minimal proposed fix.
+For security findings also retain the security severity (Critical, High,
+Medium, Low) and note any approval required. Do not invent findings;
+say "No findings" when appropriate. Separate unverified concerns from
+confirmed findings and report scope, checks performed, results and limits.
