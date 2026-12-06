@@ -77,3 +77,36 @@ agents and hooks are generic. When they conflict with this repository's
 Suggest skills found with `find-skills`, but install one only after the user
 approves, and only globally (`-g`), never into this repository's
 `.claude/skills/`.
+
+## Development efficiency
+
+Prefer the smallest correct, readable and maintainable Go implementation.
+Inspect existing packages, gobox and the standard library before writing
+helpers or introducing dependencies. Avoid speculative interfaces, wrappers,
+generic abstractions and unrelated refactoring. Preserve public contracts,
+required architectural boundaries, error handling, context cancellation,
+concurrency safety, security and meaningful tests.
+
+- **Ponytail:** when enabled, apply its simplicity guidance throughout
+  implementation. Full mode is recommended for daily work; lite for complex
+  architecture and ultra for focused simplification. Respect the selected
+  mode. Use read-only Ponytail review for substantial changes and a
+  repository-wide audit only when requested.
+- **ECC:** when enabled, use planning for complex or cross-package changes,
+  Go review for concrete gaps in project-native review, and targeted Go
+  build or testing assistance when useful. Prefer the project workflows
+  and avoid unrelated language, UI and browser specialists for Go tasks.
+  Minimal hooks are recommended; keep the project's guardrails active.
+- **Context:** prefer gopls when available, scope exploration to affected
+  packages, delegate independent tasks only when useful, and compact at
+  logical milestones while retaining contracts, decisions and pending
+  checks. Use fresh sessions for unrelated tasks.
+- **Fallback:** if an optional capability is unavailable, use native
+  workflows. Never install or enable tools automatically, override user
+  preferences or claim an unexecuted review ran.
+
+Scale the workflow to task risk. Small fixes need no separate planner or
+specialist. For libraries, workers and CLI projects derived from this
+template, follow their actual structure and public contracts rather than
+introducing HTTP layers or service scaffolding. Project rules and approval
+gates take precedence over generic plugin guidance. See MANUAL.md, section 9.
