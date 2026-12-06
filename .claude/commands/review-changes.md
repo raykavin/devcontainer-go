@@ -25,8 +25,9 @@ Working tree (`git status --short`):
 3. **Security review.** If any changed file is under
    `internal/adapter/inbound/http/`, `internal/infra/oidc/`,
    `internal/infra/httpserver/`, `internal/config/`, `internal/userctx/` or
-   `configs/`, or the change touches logging of user data or webhook
-   handling, also delegate to the `security-auditor` subagent, in parallel
+   `configs/`, or the change touches logging of user data, webhook
+   handling, resource authorization, untrusted input, queries, external
+   integrations or security-relevant dependencies, also delegate to the `security-auditor` subagent, in parallel
    with the code review.
 4. **Efficiency review.** For substantial changes, check unnecessary
    abstractions, duplication, dependencies and scope creep. Use Ponytail
@@ -34,7 +35,6 @@ Working tree (`git status --short`):
    Add an ECC Go specialist only for a concrete gap in native review
    (e.g. concurrency or idiomatic Go). Require read-only behavior, pass
    the exact scope and avoid overlapping reviews.
-5. **Consolidate** into a single report grouped as **Blocking**,
-   **Should fix** and **Nit**, removing duplicates between reviews.
-   Keep `path:line` references and the concrete fix for each finding.
-6. Do not modify files. End by asking which findings to fix.
+5. **Consolidate** into a single report grouped as **Critical**, **Blocking**, **Should fix** and **Nit**, removing duplicates between reviews.
+   Keep `path:line`, evidence, impact and the concrete fix for each finding. Preserve security severity separately; report unverified concerns and review limitations.
+6. Do not modify files. Reuse review evidence only for unchanged relevant inputs; do not launch recursive reviews. End by asking which findings to fix.
