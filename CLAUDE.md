@@ -97,6 +97,16 @@ concurrency safety, security and meaningful tests.
   build or testing assistance when useful. Prefer the project workflows
   and avoid unrelated language, UI and browser specialists for Go tasks.
   Minimal hooks are recommended; keep the project's guardrails active.
+- **Caveman:** when installed, enabled and callable by the model, activate
+  it for routine development communication unless the developer opts out.
+  Respect the selected mode and requests to stop; do not reactivate it
+  after an opt-out. Keep progress updates, implementation reports, errors
+  and validation summaries concise without omitting technical details,
+  blockers or failed checks. Expand when requested or when architectural
+  and security decisions need context. Never compress source code,
+  comments, documentation, specifications, commit messages, PR descriptions,
+  or user-facing application content. If unavailable, communicate concisely
+  without claiming the skill was invoked.
 - **Context:** prefer gopls when available, scope exploration to affected
   packages, delegate independent tasks only when useful, and compact at
   logical milestones while retaining contracts, decisions and pending
