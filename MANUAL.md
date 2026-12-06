@@ -335,6 +335,28 @@ the repository has to change to use it: once installed, all of it is
 available under the `ecc:` namespace. Only a few pieces matter for a Go
 backend, and some of them conflict with this repository's rules.
 
+### Recommended daily workflow
+
+Use Ponytail full mode for ordinary Go work and ECC on demand with minimal
+hooks. The installer prints these recommendations without changing user
+preferences. Keep project guardrails active.
+
+| Task | Workflow |
+| --- | --- |
+| Small bug or feature | Existing code, gobox and standard library first; minimal coherent change; native validation |
+| Complex or cross-package feature | Plan mode or ECC planning; implementation; targeted review; validation |
+| Substantial diff | Native review; Ponytail simplicity review if available; ECC Go specialist only for a concrete gap |
+| Repository simplification | Explicit Ponytail audit; agree on scope; implement and validate |
+
+Preserve Go API contracts, architectural boundaries, error semantics,
+cancellation, concurrency safety and tests. Do not introduce service layers
+into libraries or CLI projects without a requirement. Skip unrelated
+language and UI specialists. Use `/context` to inspect usage, `/compact`
+at logical milestones and `/clear` between independent tasks after retaining
+needed decisions. Compare token usage, diff size, dependencies and
+regressions across comparable tasks rather than minimizing lines alone.
+No global model or compaction threshold is imposed.
+
 ### Calling ECC components
 
 | Component | How |
