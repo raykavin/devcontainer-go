@@ -18,6 +18,12 @@ steps still give useful signal (e.g. vet after a lint failure).
 
 ## Rules
 
+- Reuse successful checks only if the exact command, scope and relevant
+  inputs are unchanged and results are available. Plugin diagnostics are
+  not substitutes for required checks.
+- Use ECC Go build or testing assistance when available for targeted
+  troubleshooting, without weakening project validation.
+
 - A step that can't run (tool missing, no network to fetch modules, Go
   toolchain mismatch) is reported as **not run** with the reason; never as
   passed.
