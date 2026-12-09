@@ -79,6 +79,7 @@ Run inside the dev container from the repository root.
 | Run the API | `make run` (`go run ./cmd/api`; once wired it reads `-config configs/api.yml`, as in `.vscode/launch.json`, and serves on :3000) |
 | Swagger docs | `make swagger` (output: `internal/adapter/inbound/http/docs`) |
 | Production image / push | `make build` · `make deploy` (need Docker, i.e. run on the host) |
+| Start an AI session | `make ai` |
 | Repair AI tooling | `make ai-setup` |
 
 ## Conventions

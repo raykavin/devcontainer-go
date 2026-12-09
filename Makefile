@@ -10,6 +10,7 @@ help:
 	@echo "  build              Build production image (Dockerfile)"
 	@echo "  deploy             Push the production image (scripts/sh/deploy.sh)"
 	@echo "  swagger            Generate Swagger docs (scripts/sh/swagger.sh)"
+	@echo "  ai                 Start Claude Code with Sonnet and an Opus advisor"
 	@echo "  ai-setup           Install/repair optional AI tooling (inside the dev container)"
 
 .PHONY: run
@@ -37,6 +38,10 @@ deploy:
 .PHONY: swagger
 swagger:
 	@scripts/sh/swagger.sh
+
+.PHONY: ai
+ai:
+	@claude --model sonnet --advisor opus
 
 .PHONY: ai-setup
 ai-setup:
