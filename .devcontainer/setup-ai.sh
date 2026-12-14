@@ -76,7 +76,7 @@ has_addon() {
   case " $ADDONS " in *" $1 "*) return 0 ;; *) return 1 ;; esac
 }
 
-if [ "$WANT_CLAUDE" = false ] && [ "$WANT_ECC" = false ] && [ -z "$ADDONS" ]; then
+if [ "${1:-}" != --node-only ] && [ "$WANT_CLAUDE" = false ] && [ "$WANT_ECC" = false ] && [ -z "$ADDONS" ]; then
   log "AI tooling disabled (AI_INSTALL_CLAUDE / AI_INSTALL_ECC are not true, AI_ADDONS is empty), skipping"
   exit 0
 fi
@@ -175,6 +175,12 @@ ensure_node() {
   fi
   info "Node.js $(node --version) installed"
 }
+
+# The independent Ruflo profile uses the same Node prerequisite without Claude.
+if [ "${1:-}" = --node-only ]; then
+  ensure_node
+  exit $?
+fi
 
 # Installs a Claude Code plugin at user scope from a GitHub marketplace
 # install_plugin LABEL MARKETPLACE_REPO PLUGIN_ID

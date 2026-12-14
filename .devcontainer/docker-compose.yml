@@ -21,6 +21,7 @@ services:
       # Go caches
       - go_bin:/go/bin:rw
       - go_pkg:/go/pkg:rw
+      - ruflo_data:/home/vscode/.ruflo-project:rw
       # Claude Code state
       - claude_code:/home/vscode/.claude:rw
 
@@ -30,6 +31,7 @@ networks:
     driver: bridge
 
 volumes:
+  ruflo_data: null
   go_pkg:
   go_bin:
   claude_code:
