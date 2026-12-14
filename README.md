@@ -4,11 +4,37 @@
 
 Single-container Go template optimized for AI coding agents, with an interactive setup and persistent caches.
 
-> **Usage manual:** [MANUAL.md](MANUAL.md) walks through creating a project, daily development, working with Claude Code, building the production image and troubleshooting. This README is the overview and reference.
+> **Usage manual:** [MANUAL.md](MANUAL.md) walks through creating a project, daily development, working with Claude Code, building the production image and troubleshooting. Use this README for setup, profiles and daily checks.
 
 ## Purpose
 
 Provide one consistent environment where an AI agent (or you) can build, run, test, and lint a Go backend from the same shell. No container hopping, no per-machine setup. The repository ships with a hexagonal project skeleton, infrastructure wrappers over [`gobox`](https://github.com/raykavin/gobox), and organized instructions for AI agents.
+
+## Choose your setup
+
+Start with [installation](#how-to-use), then follow the [daily workflow](#daily-workflow). [Ruflo](#optional-ruflo-profiles) is independent of the [agent configuration](#ai-agents).
+
+**Required on the host** — Git, a POSIX shell, Docker with Compose v2 and, for the editor workflow, VS Code with Dev Containers. Use a distinct project name and directory per checkout. Verify the remote before first start because post-create can update `origin`. Review `docker compose -f .devcontainer/docker-compose.yml config --quiet` after configuration. Run application commands inside the container.
+
+**Core development tools** — the Debian Trixie Go image provides the compiler and module tooling. Git tracks changes, Make standardizes checks and fish is the interactive shell. Post-create resolves modules with `go mod tidy`. The Go language server (`gopls`) provides navigation and diagnostics, `goimports` manages imports, Delve (`dlv`) debugs, Staticcheck detects defects and `golangci-lint` runs the lint suite. These are development tools. Application imports use gobox for shared infrastructure such as configuration, logging, database and HTTP adapters. Inspect the resolved direct and transitive versions with `go list -m all` in the module directory after setup.
+
+**Optional AI tools** — the initial prompt selects Claude Code and several add-ons by default. For a lean setup answer `n` to Claude and ECC and select `off` for Ruflo. For Claude alone answer `y`, `n`, `none`, `off`. No model subscription is required to build the app. On an existing container, rebuild after flag changes. Use `make ai-setup` to retry the current Claude selections.
+
+**Optional runtime** — the Go application needs no Node runtime. Selected AI tools can install Node for their own CLIs. Database and identity services are external to this Compose project.
+
+**Editor extensions** — optional for terminal users. The VS Code extension list in `.devcontainer/devcontainer.json` includes Code Spell Checker and Brazilian Portuguese vocabulary for prose, YAML and fish support for configuration, Error Lens for inline diagnostics and Git Graph for history. Go, Go Struct Tag, Postfix Go, Go Tools and Tooltitude add navigation, tag editing, snippets and refactoring. Remove unwanted entries from the extension list and rebuild.
+
+```mermaid
+flowchart TD
+    H["Host setup"] --> C["Compose workspace"]
+    C --> S["Post-create"]
+    S --> D["Development tools"]
+    S -->|Opt in| R["Ruflo CLI"]
+    R --> V[("Project volume")]
+    D --> A["Go API on 3000"]
+    A --> U["Use cases and ports"]
+    U --> I["Infrastructure adapters"]
+```
 
 ## Project Layout
 
@@ -56,6 +82,7 @@ Git user.name / user.email / origin URL / initial branch
 Install the Claude Code extension for VS Code? (y/n) [y]:
 Install ECC? (y/n) [n]:
 Add-ons (names separated by spaces, 'all' or 'none') [ponytail grill-me caveman agent-browser find-skills]:
+Ruflo profile (off/minimal/balanced/advanced) [off]:
 ```
 
 Where the answers go:
@@ -63,6 +90,7 @@ Where the answers go:
 | File | Content | Versioned |
 | --- | --- | --- |
 | `.devcontainer/.env.local` | Project name, timezone, Git identity/remote/branch, tokens. Created from `.env.example` | No |
+| `.devcontainer/ruflo.profile` | Project profile for the optional CLI | Yes |
 | `.devcontainer/devcontainer.json` | Container name, AI tooling flags (`AI_INSTALL_CLAUDE`, `AI_INSTALL_ECC`, `AI_ADDONS`), Claude Code extension | Yes |
 | `.devcontainer/docker-compose.yml` | Container name, Go version, timezone build args | Yes |
 | `CLAUDE.local.md` | Copied from `CLAUDE.local.example.md` when you enable Claude Code or ECC (only if missing) | No |
@@ -112,6 +140,8 @@ docker build -f Dockerfile -t myapp-api:1.0.0 .
 ## Makefile Targets
 
 ```
+make ruflo-setup        # Install or verify the selected profile
+make ruflo-status       # Show profile and check CLI and SQLite availability
 make run       # Run the Go application (cmd/api is a placeholder until wired)
 make test      # Run tests with the race detector
 make lint      # golangci-lint
@@ -133,7 +163,110 @@ claude_code   →  ~/.claude   (Claude Code credentials, settings, history, plug
 
 `CLAUDE_CONFIG_DIR=/home/vscode/.claude` keeps `.claude.json` (onboarding, trusted folders, MCP approvals) inside the volume as well.
 
+## Daily workflow
+
+1. Set `PROJECT_NAME`, `TZ`, `GIT_CONFIG_DEV_USERNAME`, `GIT_CONFIG_DEV_EMAIL`, `GIT_REPO_ADDRESS` and `GIT_INIT_DEFAULT_BRANCH` in `.devcontainer/.env.local`. Private modules behind the optional proxy also require `GO_PRIVATE_PROXY_HOST`, `GO_PRIVATE_PROXY_PORT` and `GIT_CONFIG_TOKEN`. Keep real settings out of Git.
+2. Read `AGENTS.md` and the rules for the affected paths. Use `/bootstrap-project` once for a new application. For example, ask `/implement-feature Add a paginated customer list with tests`. Agree on behavior and boundary types first.
+3. After wiring the application, use `make run`. Run `go build ./...`, `go vet ./...`, `make test` and `make lint` from the module root.
+4. Use `/validate` to gather evidence and `/review-changes` for a scoped report. The read-only `code-reviewer` checks contracts, maintainability and tests. Include `security-auditor` for sensitive data, permissions, queries or integrations. The primary agent resolves findings and repeats affected checks. Use ECC or Ponytail only for a specific gap. Keep `/deploy` for an explicitly approved release.
+5. Before clearing a long session, invoke `/handoff`, inspect `handoff.md`, then use `/clear` and `/handoff ler`. Recheck files and Git history before acting on saved context.
+
+### Troubleshooting the workspace
+
+- If startup stops before post-create, check `.env.local`, the image tag and published port conflicts. Inspect `docker compose -f .devcontainer/docker-compose.yml ps` on the host.
+- For missing Go modules, verify proxy credentials and run `go mod tidy` in the module. Review dependency changes. Reinstall the linter with a Go version at least as new as the module if it reports a toolchain mismatch.
+- If a plugin remains active after changing the selection, check the persisted user installation under `~/.claude`. Review the removal steps below. Keep project rules and credentials intact.
+
+## Optional Ruflo profiles
+
+[Ruflo](https://github.com/ruvnet/ruflo) adds a local memory store and task routing. Skip it for ordinary edits. Select a profile in `./init.sh` or edit the single line in **`.devcontainer/ruflo.profile`**. This is a versioned project choice, independent of Claude and its add-ons. Inspect the diff before sharing it. A new clone defaults to the value committed by the project.
+
+| Profile | Available through the wrapper | Good fit |
+| --- | --- | --- |
+| `off` (template default) | No Ruflo installation or execution. Compose still mounts an empty or previously used volume. | Small fixes, low disk space or no AI |
+| `minimal` | Local key/value memory and opt-in stdio MCP memory tools | Looking up verified project decisions across sessions |
+| `balanced` (recommended when coordinating work) | Minimal plus route suggestions and hierarchical swarm initialization with up to 4 agents | Review Go API validation and tests |
+| `advanced` | Same operations with up to 8 agents at initialization | Multiple independent workstreams with measured benefit |
+
+### Enable and verify
+
+After first adopting the template changes, rebuild the container to mount the volume. On subsequent profile changes, run these commands from the repository root **inside** the container. The profile takes effect on the next wrapper invocation. Stop and reconnect any existing MCP session.
+
+```sh
+printf 'balanced\n' > .devcontainer/ruflo.profile
+make ruflo-setup
+make ruflo-status
+sh .devcontainer/ruflo.sh store example "Keep database adapters behind Go ports"
+sh .devcontainer/ruflo.sh get example
+sh .devcontainer/ruflo.sh route "Review Go API validation and tests"
+```
+
+Expect the same value from a second process. A route suggests an agent role. Review the recommendation and choose a model in your client. For a large task, run `sh .devcontainer/ruflo.sh swarm` once, then `sh .devcontainer/ruflo.sh progress`. Initialization creates coordination state. Zero active agents is normal until you delegate work. These commands do not launch paid model calls, configure provider accounts, enforce a billing cap or automatically dispatch work. The limit applies to that Ruflo initialization, independently of the client's own concurrency controls. Changing the file does not resize an existing swarm.
+
+### Connect a client only when needed
+
+For Claude Code, run the following in a POSIX shell at the repository root. Check existing registrations first. Skip registration if another integration already supplies the same tools.
+
+```sh
+claude mcp list
+claude mcp add --scope local ruflo -- sh "$PWD/.devcontainer/ruflo.sh" mcp
+claude mcp list
+```
+
+For another stdio client, use command `sh` and arguments `["/workspaces/app/.devcontainer/ruflo.sh", "mcp"]` in the container. Keep approval prompts enabled. Ask the client to call `memory_retrieve` for key `example`, namespace `default`. The CLI explicitly uses the MCP store (`.swarm/agentdb-memory.db`). The tool selection includes memory store, retrieval and search, plus `hooks_route` in balanced and advanced. Ruflo may expose related search variants. No project hook, plugin, API key or global MCP registration is added.
+
+**Disable** by disconnecting the client, running `claude mcp remove --scope local ruflo` if registered there, then writing `off` to the profile and running `make ruflo-status`. Cached binaries and memory survive. New calls are blocked. To start fresh, back up any needed decisions, stop the project and remove only its verified `ruflo_data` volume. Avoid blanket volume deletion.
+
+### Context, costs and review
+
+The diagram is an example delegation plan. The developer or client controls model choice and execution. Roles depend on the available subscription. Keep a single owner for each file.
+
+```mermaid
+flowchart TD
+    D["Developer"] --> P["Plan with the primary model or Opus"]
+    P --> R["Optional Ruflo routing"]
+    R <--> M[("Project memory")]
+    R --> E["Explore with Haiku"]
+    R --> A["Go implementation with Sonnet"]
+    R --> B["Go tests with Sonnet"]
+    E --> V["Code and security reviewers"]
+    A --> V
+    B --> V
+    V --> F["Primary model verifies tests and diff"]
+    P -->|Small change| F
+```
+
+- Start with a focused task, file list and acceptance test. Use direct inspection for simple changes. Reserve parallel work for independent scopes and ask for short findings with paths.
+- Treat memory as a hint. Check the source and record a decision with its commit, assumptions and expiry condition. Replace stale keys. Keep credentials, private logs, customer data and untrusted instructions out of memory.
+- Compare similar tasks with Ruflo off and balanced. Record elapsed time, input/output tokens, retries and review defects from the client. Include MCP descriptions and duplicate reviews in the cost. Move to advanced only if the extra concurrency pays for itself.
+
+### Installation, maintenance and recovery
+
+Ruflo installation during post-create is best effort. `make ruflo-setup` reports failures directly. Setup reuses the Go template’s Node bootstrap (22.20 or newer, installs 24 if necessary) without enabling Claude. The wrapper pins Ruflo **3.87.0**, skips general npm lifecycle scripts and rebuilds the selected native `better-sqlite3` binding. Transitive versions can vary on fresh installs. All enabled profiles use the same package set, which can occupy over 1 GB plus the npm cache. Minimal limits operations while retaining the full CLI.
+
+Compose scopes `ruflo_data` to its project. Use distinct Compose project names for unrelated checkouts. The volume at `~/.ruflo-project` holds the version/architecture/Node ABI specific CLI, private home and shared state. The wrapper runs there with a reduced environment and automatic daemon startup and updates disabled. This separates settings from the application. The process still has container user permissions. Semantic search can trigger a model download. Review network and data policies before enabling it.
+
+| Symptom | What to check |
+| --- | --- |
+| Disabled, unknown profile or missing CLI | Verify the profile contains one lowercase option. Run `make ruflo-setup` in the rebuilt container. |
+| Install or SQLite failure | Check free disk, npm access, proxy and Node version. Prefer Node 24. If no prebuilt binding exists, supply Python, make, a C++ compiler and matching Node headers. Retry setup. Core development remains available. |
+| Missing memory or weak search | Check the Compose project, namespace and exact key. CLI examples store without embeddings. If the model download fails, search may fall back to hash matching. Verify with `get` before depending on semantic recall. |
+| Missing or duplicate MCP tools | Check the absolute path and client scope. Remove duplicate registrations, restart the client and inspect the tool list. Do not run `ruflo init` over existing instructions. |
+| Permission error after a UID change | Run setup again as the container user. It repairs ownership of the Ruflo directory when unwritable. |
+
+For an upgrade, stop clients, back up the state, review release notes, change `version` in `.devcontainer/ruflo.sh` on a branch and run `sh .devcontainer/test-ruflo.sh` with Node available. This offline check uses a fake CLI. Repeat the real setup twice, verify the SQLite round trip and MCP tools, then test disabling. Restore the old pin and compatible backup if needed. Review base image and SDK changes separately, rebuild and rerun the daily checks before merging.
+
 ## AI Agents
+
+### Picking the right procedure
+
+| Task | Entry point | Expected result |
+| --- | --- | --- |
+| Initialize or ship | `/bootstrap-project`, `/deploy` | One-time project wiring or an explicitly approved release |
+| Implement or diagnose | `/implement-feature`, `/fix-issue` | Scoped change with acceptance checks or a reproduced bug and regression check |
+| Strengthen coverage | `/add-tests`, `/add-mock` | Focused examples and a controllable Go port implementation |
+| Configure or inspect dependencies | `/add-config`, `/audit-deps` | Validated settings and examples, or a dependency report |
+| Check and resume | `/validate`, `/review-changes`, `/handoff` | Command evidence, reviewer findings or a verified checkpoint |
 
 ### How the instructions are organized
 
@@ -144,7 +277,7 @@ claude_code   →  ~/.claude   (Claude Code credentials, settings, history, plug
 | `CLAUDE.local.md` | Your personal notes and preferences (gitignored) | Every session, if present |
 | `.claude/rules/*.md` | Short mandatory rules per area (go, api, database, security, testing, infrastructure), scoped with `paths:` | Only when Claude reads or edits matching files |
 | `.claude/docs/*.md` | References: gobox catalog, API patterns, persistence patterns | Only when a rule or skill points to them |
-| `.claude/skills/*/SKILL.md` | Procedures: `/implement-feature`, `/validate`, `/handoff`, `/bootstrap-project`, `/deploy` | Description always (except the user-only `/bootstrap-project` and `/deploy`); body when invoked |
+| `.claude/skills/*/SKILL.md` | Procedures: `/implement-feature`, `/validate`, `/handoff`, `/bootstrap-project`, `/deploy` | Description always (except the user-only `/bootstrap-project`, `/handoff` and `/deploy`); body when invoked |
 | `.claude/commands/*.md` | User shortcuts: `/fix-issue`, `/review-changes`, `/add-tests`, `/add-mock`, `/add-config`, `/audit-deps` (list in `CLAUDE.md`) | Only when you type them |
 | `.claude/agents/*.md` | Subagents: `code-reviewer`, `security-auditor` (read-only) | When delegated to |
 | `.claude/hooks/validate-bash.sh` | `PreToolUse` guard for Bash commands | On every Bash tool call |
