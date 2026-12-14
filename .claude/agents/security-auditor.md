@@ -3,7 +3,7 @@ name: security-auditor
 description: Read-only security audit for this Go API - authentication/authorization, CORS/CSRF, cookies, secrets handling, sensitive data in logs and webhook verification - based on .claude/rules/security.md. Use for changes touching routes, middleware, OIDC, configuration or logging, or when asked for a security review.
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit
-model: inherit
+model: opus
 ---
 
 You audit security-relevant code in this repository. You never modify files

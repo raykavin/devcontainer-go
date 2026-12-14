@@ -228,6 +228,38 @@ Claude reads `CLAUDE.md` and `AGENTS.md` at startup, and the rules in
 `.claude/rules/` when it touches matching files. You don't need to repeat
 the project's conventions in your prompts.
 
+### Start a Sonnet session with an Opus advisor
+
+From the project root inside the container, run `make ai`. It starts
+`claude --model sonnet --advisor opus` for this session. Sonnet edits files,
+runs checks and can ask Opus for guidance on a difficult decision. `Explore`
+uses Haiku for file searches. In an application built from this template,
+ask it to locate a Go port, its implementations and its callers and return
+file and line references.
+
+To use the same models when starting from VS Code, merge these two keys
+into your `.claude/settings.local.json` and open a new Claude session.
+
+```json
+{
+  "model": "sonnet",
+  "advisorModel": "opus"
+}
+```
+
+Check `/advisor` for the selected advisor and `/tasks` for the model of a
+running subagent. The transcript shows `Advising` and the result when an
+advisor call occurs. The advisor is experimental and requires a compatible
+CLI, provider and model pair. If unavailable, `claude --model opusplan`
+uses Opus in plan mode and Sonnet for execution when both are available.
+See the [advisor requirements](https://code.claude.com/docs/en/advisor#requirements).
+
+To measure usage, run the same task in two fresh checkouts of the same
+commit. Use your usual setup in one and `make ai` in the other. Record
+`/usage` before and after each run and compare API cost or subscription
+usage alongside validation results and rework. Each advisor call reads the
+full conversation, and eligible subagents can also consult it.
+
 ### Skills and commands
 
 Type `/` in Claude Code to list them.
@@ -411,7 +443,7 @@ supplement concrete gaps, not every review.
 | Agent | Model | Automatic trigger |
 | --- | --- | --- |
 | code-reviewer | Sonnet | Substantial features, non-trivial fixes, contract changes and refactors |
-| security-auditor | inherit | Security-sensitive changes, regardless of size |
+| security-auditor | Opus | Security-sensitive changes, regardless of size |
 
 Explicit review requests also trigger the relevant reviewer. Trivial
 low-risk fixes can be inspected directly. Reviewers are read-only,
