@@ -559,7 +559,7 @@ notes in `CLAUDE.md`. Everything else has a dedicated place:
 | A prompt shortcut | `.claude/commands/<name>.md` | `description`, `argument-hint`, `$ARGUMENTS` in the body; this repository marks commands `disable-model-invocation: true` |
 | A specialized reviewer or helper | `.claude/agents/<name>.md` | `name`, `description`, `tools`; read-only agents also set `disallowedTools: Write, Edit` |
 | A command that must never run | `.claude/hooks/validate-bash.sh` | Add a pattern and a `block` message; keep the list short |
-| Which agents a `domain-lead` may start | `.claude/hooks/limit-delegation.sh` | Keep the allowed list read-only; update `.claude/tests/test-limit-delegation.cjs` |
+| How a `domain-lead` may delegate | `.claude/hooks/limit-delegation.cjs` | Keep the allowed list read-only; update `.claude/tests/test-limit-delegation.cjs` |
 | A shared permission | `.claude/settings.json` | `allow`, `ask` or `deny` rules |
 
 Use the existing files as models, avoid names that clash with built-in
