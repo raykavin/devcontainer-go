@@ -96,7 +96,9 @@ directly and disclose that limitation. Never claim a review ran if it did not.
 
 - Pre-approved: Go build/vet/test, lint, `make test|lint|swagger`,
   read-only Git. Asks first: `git push`, `git reset --hard`, `git clean`,
-  `make build|deploy`. Denied: reading `.devcontainer/.env.local`,
+  `make build|deploy`, and the write options of pre-approved commands
+  (`go env -w|-u`, `gofmt -w`, `go build -o`, `go test` output files,
+  `golangci-lint run --fix`, `git diff|log|show --output`). Denied: reading `.devcontainer/.env.local`,
   `configs/api.yml` and `.env*` files.
 - `PreToolUse` hook `.claude/hooks/validate-bash.sh` blocks `--no-verify`,
   deleting the Go/Claude caches or `.git`, and printing local secret files.

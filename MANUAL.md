@@ -362,7 +362,7 @@ selection after resuming. Ponytail, Caveman and ECC remain optional.
 | Behavior | Examples |
 | --- | --- |
 | Runs without asking | `go build/vet/test`, `golangci-lint`, `make test/lint/swagger`, read-only Git |
-| Asks first | `git push`, `git reset --hard`, `git clean`, `make build/deploy` |
+| Asks first | `git push`, `git reset --hard`, `git clean`, `make build/deploy`, and write options of the commands above: `go env -w/-u`, `gofmt -w`, `go build -o`, `go test` output and profile files, `golangci-lint run --fix`, `git diff/log/show --output` |
 | Denied | Reading `.devcontainer/.env.local`, `configs/api.yml`, `.env*` |
 | Blocked by the hook | `--no-verify`, deleting `/go/bin`, `/go/pkg`, `~/.claude` or `.git`, printing secret files |
 

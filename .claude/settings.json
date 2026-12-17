@@ -25,7 +25,18 @@
       "Bash(git reset --hard *)",
       "Bash(git clean *)",
       "Bash(make build *)",
-      "Bash(make deploy *)"
+      "Bash(make deploy *)",
+      "Bash(go env *-w*)",
+      "Bash(go env *-u*)",
+      "Bash(gofmt *-w*)",
+      "Bash(go build *-o*)",
+      "Bash(go test *-o*)",
+      "Bash(go test *profile*)",
+      "Bash(go test *-trace*)",
+      "Bash(golangci-lint run *--fix*)",
+      "Bash(git diff *--output*)",
+      "Bash(git log *--output*)",
+      "Bash(git show *--output*)"
     ],
     "deny": [
       "Read(./.devcontainer/.env.local)",
