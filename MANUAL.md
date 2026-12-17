@@ -559,6 +559,7 @@ notes in `CLAUDE.md`. Everything else has a dedicated place:
 | A prompt shortcut | `.claude/commands/<name>.md` | `description`, `argument-hint`, `$ARGUMENTS` in the body; this repository marks commands `disable-model-invocation: true` |
 | A specialized reviewer or helper | `.claude/agents/<name>.md` | `name`, `description`, `tools`; read-only agents also set `disallowedTools: Write, Edit` |
 | A command that must never run | `.claude/hooks/validate-bash.sh` | Add a pattern and a `block` message; keep the list short |
+| Which agents a `domain-lead` may start | `.claude/hooks/limit-delegation.sh` | Keep the allowed list read-only; update `.claude/tests/test-limit-delegation.cjs` |
 | A shared permission | `.claude/settings.json` | `allow`, `ask` or `deny` rules |
 
 Use the existing files as models, avoid names that clash with built-in
@@ -612,7 +613,7 @@ Three named volumes survive rebuilds:
 | Changed `.env.local` but nothing changed | Run **Dev Containers: Rebuild Container**; env files are read when the container is created |
 | Port 3000 already allocated | Another container from this template is running. Stop it or change the published port in `docker-compose.yml` |
 | Build log shows "AI tooling setup incomplete" | Usually network or proxy. Fix it and run `make ai-setup`; the rest of the container works |
-| `make ai-setup` fails while installing Node.js | `setup-ai.sh` downloads Node.js from nodejs.org (ECC and add-ons need 22.20 or later). Allow access to nodejs.org through your proxy and retry |
+| `make ai-setup` fails while installing Node.js | `setup-ai.sh` downloads Node.js from nodejs.org (the orchestration checks, ECC and add-ons need it; add-ons need 22.20 or later). Allow access to nodejs.org through your proxy and retry |
 | agent-browser can't start Chrome | Run `agent-browser install --with-deps` again; it reinstalls the browser and its system libraries |
 | `claude: command not found` | Claude Code wasn't selected or its install failed: `make ai-setup`, then open a new terminal |
 | Claude ignores project permissions, hook or MCP approvals | The folder isn't trusted yet: accept the trust prompt in a new session |

@@ -20,7 +20,7 @@ Start with [installation](#how-to-use), then follow the [daily workflow](#daily-
 
 **Optional AI tools** — the initial prompt selects Claude Code and several add-ons by default. For a lean setup answer `n` to Claude and ECC and select `off` for Ruflo. For Claude alone answer `y`, `n`, `none`, `off`. No model subscription is required to build the app. On an existing container, rebuild after flag changes. Use `make ai-setup` to retry the current Claude selections.
 
-**Optional runtime** — the Go application needs no Node runtime. Selected AI tools can install Node for their own CLIs. Database and identity services are external to this Compose project.
+**Optional runtime** — the Go application needs no Node runtime. Selected AI tools install Node for their own CLIs and for the orchestration checks. Database and identity services are external to this Compose project.
 
 **Editor extensions** — optional for terminal users. The VS Code extension list in `.devcontainer/devcontainer.json` includes Code Spell Checker and Brazilian Portuguese vocabulary for prose, YAML and fish support for configuration, Error Lens for inline diagnostics and Git Graph for history. Go, Go Struct Tag, Postfix Go, Go Tools and Tooltitude add navigation, tag editing, snippets and refactoring. Remove unwanted entries from the extension list and rebuild.
 
@@ -301,6 +301,7 @@ For an upgrade, stop clients, back up the state, review release notes, change `v
 | `.claude/workflows/orchestrated-run.js` | Bounded worker, review, comparison and investigation dispatch | On explicit request in a compatible CLI |
 | `.claude/agents/*.md` | `go-implementer` for isolated edits, `evidence-analyst`, `peer-analyst`, `domain-lead` for investigations, `Explore` for file searches, `code-reviewer` and `security-auditor` for read-only reviews | When delegated to |
 | `.claude/hooks/validate-bash.sh` | `PreToolUse` guard for Bash commands | On every Bash tool call |
+| `.claude/hooks/limit-delegation.sh` | `PreToolUse` guard that lets a `domain-lead` start only `Explore` or `evidence-analyst` | On every Agent tool call |
 | `.claude/settings.json` | Worktree base, shared permissions, hook registration, MCP approval | Every session |
 | `.claude/settings.local.json` | Your personal overrides (gitignored) | Every session, if present |
 
@@ -314,12 +315,12 @@ Startup context stays small: only `CLAUDE.md`, `AGENTS.md` and your `CLAUDE.loca
 
 | Choice | What happens |
 | --- | --- |
-| Claude Code = yes | `anthropic.claude-code` is enabled in `devcontainer.json` (VS Code installs it when the container is created) and the Claude Code CLI is installed with the [official native installer](https://code.claude.com/docs/en/setup) into `~/.local/bin`, linked to `/usr/local/bin/claude`. The extension bundles its own binary for the chat panel; the CLI adds `claude` to the terminal. |
+| Claude Code = yes | `anthropic.claude-code` is enabled in `devcontainer.json` (VS Code installs it when the container is created) and the Claude Code CLI is installed with the [official native installer](https://code.claude.com/docs/en/setup) into `~/.local/bin`, linked to `/usr/local/bin/claude`. The extension bundles its own binary for the chat panel; the CLI adds `claude` to the terminal. Node.js is installed when missing, for `make ai-test` and `make ai-test-cli`. |
 | ECC = yes | [ECC](https://github.com/affaan-m/ECC) is installed as a Claude Code plugin at user scope with the commands from its README: `claude plugin marketplace add affaan-m/ECC` and `claude plugin install ecc@ecc`. Prerequisites are installed when missing: the Claude Code CLI, Git and Node.js (used by ECC hooks). |
 | Add-ons | Each selected add-on is installed with its project's official method (table below). Prerequisites are installed when missing: the Claude Code CLI and Node.js. |
 | Both = no | The extension line is commented out, no add-on is offered and `setup-ai.sh` exits without installing anything. |
 
-**Node.js.** ECC, ponytail, the `skills` installer and agent-browser need Node.js; the `skills` installer needs 22.20 or later, newer than Debian's package. When `node` is missing or older, `setup-ai.sh` installs the latest official Node.js 24.x LTS build from nodejs.org into `/usr/local`, after verifying its SHA-256 checksum.
+**Node.js.** The orchestration checks, ECC, ponytail, the `skills` installer and agent-browser need Node.js; the `skills` installer needs 22.20 or later, newer than Debian's package. When `node` is missing or older, `setup-ai.sh` installs the latest official Node.js 24.x LTS build from nodejs.org into `/usr/local`, after verifying its SHA-256 checksum.
 
 Behavior:
 
