@@ -21,6 +21,7 @@ Claude Code-specific guidance to this file.
 | Skill | When |
 | --- | --- |
 | `/implement-feature` | Adding or changing an endpoint, use case, entity, repository or integration. |
+| `/orchestrate [pattern] <task>` | Coordinate independent work, ordered handoffs or competing hypotheses. |
 | `/validate` | Before reporting any code change as done. |
 | `/handoff [ler\\|focus]` | Save verified session state or read it in a fresh session. User-invoked only. |
 | `/bootstrap-project` | Turning a fresh clone of the template into a real service. User-invoked only. |
@@ -50,8 +51,17 @@ procedures that Claude should also pick up on its own belong in skills.
 
 ## Subagents (`.claude/agents/`)
 
-`make ai` runs Sonnet with Opus as its advisor. Keep implementation and
-validation in the main session. Consult the advisor for a difficult
+`make ai` runs Sonnet with Opus as its advisor. The main session owns
+integration and final validation. Keep simple changes direct. For useful
+independent work or explicit coordination use `/orchestrate`. Assign only
+disjoint approved paths to `go-implementer`
+in separate worktrees based on local HEAD. Verify actual worker paths and
+revisions before integration. Leave dependent edits in the main checkout
+when they need uncommitted inputs. Use `evidence-analyst` for independent
+hypotheses. Only explicit mesh and hierarchical requests use `peer-analyst`
+and `domain-lead`, respectively. See `.claude/docs/orchestration.md`.
+
+Consult the advisor for a difficult
 architecture or contract decision, a recurring error, or an unresolved risk
 before delivery.
 
@@ -86,12 +96,17 @@ directly and disclose that limitation. Never claim a review ran if it did not.
 
 - Pre-approved: Go build/vet/test, lint, `make test|lint|swagger`,
   read-only Git. Asks first: `git push`, `git reset --hard`, `git clean`,
-  `make build|deploy`. Denied: reading `.devcontainer/.env.local`,
+  `make build|deploy`, and the write options of pre-approved commands
+  (`go env -w|-u`, `gofmt -w`, `go build -o`, `go test` output files,
+  `golangci-lint run --fix`, `git diff|log|show --output`). Denied: reading `.devcontainer/.env.local`,
   `configs/api.yml` and `.env*` files.
 - `PreToolUse` hook `.claude/hooks/validate-bash.sh` blocks `--no-verify`,
   deleting the Go/Claude caches or `.git`, and printing local secret files.
   When a command is blocked, do not look for a workaround; explain why the
   command was needed and let the user decide.
+- `PreToolUse` hook `.claude/hooks/limit-delegation.sh` lets a
+  `domain-lead` start only `Explore` or `evidence-analyst` children.
+  Calls from the main session are unaffected.
 
 ## MCP servers
 

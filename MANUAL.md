@@ -228,6 +228,25 @@ Claude reads `CLAUDE.md` and `AGENTS.md` at startup, and the rules in
 `.claude/rules/` when it touches matching files. You don't need to repeat
 the project's conventions in your prompts.
 
+### Coordinate a complex change
+
+Start `make ai`. Try `/orchestrate pipeline Trace the request flow and verify the contract`
+for dependent stages. Use `/orchestrate workers Implement two independent outbound adapters`
+after agreeing on the shared interfaces and tests. The coordinator checks
+the current commit, assigns exact files to `go-implementer` and
+inspects the worktrees before integration. Uncommitted inputs stay in
+the main session. The coordinator runs the combined checks there.
+
+Use `/orchestrate compare` or `swarm` for independent hypotheses. Request
+`mesh` for a direct peer exchange or `hierarchical` for one lead with
+specialists. These investigations are read only. Check `/tasks` or
+`/workflows` for actual runs. Ruflo remains optional.
+
+Run `make ai-test` for the offline suite and `make ai-test-cli` for the
+installed CLI with a local simulated provider. See the
+[orchestration guide](.claude/docs/orchestration.md) for structured
+inputs, costs and how to handle blocked or incomplete results.
+
 ### Start a Sonnet session with an Opus advisor
 
 From the project root inside the container, run `make ai`. It starts
@@ -277,7 +296,7 @@ Type `/` in Claude Code to list them.
 | Bootstrap the template | `/bootstrap-project` |
 | Build and push the image (on the host) | `/deploy` |
 
-Claude can also start `/implement-feature` and `/validate` on its own when a
+Claude can also start `/orchestrate`, `/implement-feature` and `/validate` on its own when a
 request matches them. The others run only when you type them. Details and
 the reasoning behind the split are in `CLAUDE.md`. With ECC installed, its
 commands show up in the same menu as `/ecc:<name>` (section 9).
@@ -343,7 +362,7 @@ selection after resuming. Ponytail, Caveman and ECC remain optional.
 | Behavior | Examples |
 | --- | --- |
 | Runs without asking | `go build/vet/test`, `golangci-lint`, `make test/lint/swagger`, read-only Git |
-| Asks first | `git push`, `git reset --hard`, `git clean`, `make build/deploy` |
+| Asks first | `git push`, `git reset --hard`, `git clean`, `make build/deploy`, and write options of the commands above: `go env -w/-u`, `gofmt -w`, `go build -o`, `go test` output and profile files, `golangci-lint run --fix`, `git diff/log/show --output` |
 | Denied | Reading `.devcontainer/.env.local`, `configs/api.yml`, `.env*` |
 | Blocked by the hook | `--no-verify`, deleting `/go/bin`, `/go/pkg`, `~/.claude` or `.git`, printing secret files |
 
@@ -540,6 +559,7 @@ notes in `CLAUDE.md`. Everything else has a dedicated place:
 | A prompt shortcut | `.claude/commands/<name>.md` | `description`, `argument-hint`, `$ARGUMENTS` in the body; this repository marks commands `disable-model-invocation: true` |
 | A specialized reviewer or helper | `.claude/agents/<name>.md` | `name`, `description`, `tools`; read-only agents also set `disallowedTools: Write, Edit` |
 | A command that must never run | `.claude/hooks/validate-bash.sh` | Add a pattern and a `block` message; keep the list short |
+| Which agents a `domain-lead` may start | `.claude/hooks/limit-delegation.sh` | Keep the allowed list read-only; update `.claude/tests/test-limit-delegation.cjs` |
 | A shared permission | `.claude/settings.json` | `allow`, `ask` or `deny` rules |
 
 Use the existing files as models, avoid names that clash with built-in
@@ -593,7 +613,7 @@ Three named volumes survive rebuilds:
 | Changed `.env.local` but nothing changed | Run **Dev Containers: Rebuild Container**; env files are read when the container is created |
 | Port 3000 already allocated | Another container from this template is running. Stop it or change the published port in `docker-compose.yml` |
 | Build log shows "AI tooling setup incomplete" | Usually network or proxy. Fix it and run `make ai-setup`; the rest of the container works |
-| `make ai-setup` fails while installing Node.js | `setup-ai.sh` downloads Node.js from nodejs.org (ECC and add-ons need 22.20 or later). Allow access to nodejs.org through your proxy and retry |
+| `make ai-setup` fails while installing Node.js | `setup-ai.sh` downloads Node.js from nodejs.org (the orchestration checks, ECC and add-ons need it; add-ons need 22.20 or later). Allow access to nodejs.org through your proxy and retry |
 | agent-browser can't start Chrome | Run `agent-browser install --with-deps` again; it reinstalls the browser and its system libraries |
 | `claude: command not found` | Claude Code wasn't selected or its install failed: `make ai-setup`, then open a new terminal |
 | Claude ignores project permissions, hook or MCP approvals | The folder isn't trusted yet: accept the trust prompt in a new session |

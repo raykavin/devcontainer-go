@@ -21,7 +21,8 @@
 #
 # Requirements are installed when missing: the Claude Code CLI (for ECC and
 # the add-ons), Git, and Node.js >= 22.20 (ECC/ponytail hooks, the `skills`
-# installer, agent-browser), taken from the official Node.js LTS builds.
+# installer, agent-browser, the orchestration checks `make ai-test` and
+# `make ai-test-cli`), taken from the official Node.js LTS builds.
 #
 # Guarantees:
 #   - Idempotent: each step checks the current state and skips what exists.
@@ -288,8 +289,10 @@ if [ "$WANT_CLAUDE" = true ] || [ "$WANT_ECC" = true ] || [ -n "$ADDONS" ]; then
   install_claude_cli || { cli_ok=false; failed="$failed claude-cli"; }
 fi
 
+# The Go image ships no Node.js. The orchestration checks need it as soon as
+# Claude Code is selected, even without ECC or add-ons.
 node_ready=true
-if [ "$WANT_ECC" = true ] || [ -n "$ADDONS" ]; then
+if [ "$WANT_CLAUDE" = true ] || [ "$WANT_ECC" = true ] || [ -n "$ADDONS" ]; then
   ensure_node || { node_ready=false; failed="$failed node"; }
 fi
 

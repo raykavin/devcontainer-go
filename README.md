@@ -20,7 +20,7 @@ Start with [installation](#how-to-use), then follow the [daily workflow](#daily-
 
 **Optional AI tools** — the initial prompt selects Claude Code and several add-ons by default. For a lean setup answer `n` to Claude and ECC and select `off` for Ruflo. For Claude alone answer `y`, `n`, `none`, `off`. No model subscription is required to build the app. On an existing container, rebuild after flag changes. Use `make ai-setup` to retry the current Claude selections.
 
-**Optional runtime** — the Go application needs no Node runtime. Selected AI tools can install Node for their own CLIs. Database and identity services are external to this Compose project.
+**Optional runtime** — the Go application needs no Node runtime. Selected AI tools install Node for their own CLIs and for the orchestration checks. Database and identity services are external to this Compose project.
 
 **Editor extensions** — optional for terminal users. The VS Code extension list in `.devcontainer/devcontainer.json` includes Code Spell Checker and Brazilian Portuguese vocabulary for prose, YAML and fish support for configuration, Error Lens for inline diagnostics and Git Graph for history. Go, Go Struct Tag, Postfix Go, Go Tools and Tooltitude add navigation, tag editing, snippets and refactoring. Remove unwanted entries from the extension list and rebuild.
 
@@ -149,6 +149,8 @@ make build     # Production image
 make deploy    # Push the production image
 make swagger   # Generate Swagger docs
 make ai        # Open Claude Code with Sonnet and an Opus advisor
+make ai-test            # Offline orchestration checks
+make ai-test-cli        # Claude Code with synthetic responses on loopback
 make ai-setup  # Install or repair the optional AI tooling (inside the container)
 ```
 
@@ -218,6 +220,20 @@ For another stdio client, use command `sh` and arguments `["/workspaces/app/.dev
 
 **Disable** by disconnecting the client, running `claude mcp remove --scope local ruflo` if registered there, then writing `off` to the profile and running `make ruflo-status`. Cached binaries and memory survive. New calls are blocked. To start fresh, back up any needed decisions, stop the project and remove only its verified `ruflo_data` volume. Avoid blanket volume deletion.
 
+### Native agent orchestration
+
+Start `make ai` and use `/orchestrate auto <task>` for complex work.
+Small tasks stay direct. Ruflo can remain off. The main session coordinates
+up to two writers in isolated worktrees, reviews each diff and runs the
+combined checks. Resolve shared contracts before splitting ownership.
+Use `pipeline` for dependencies, `compare` for competing hypotheses and
+explicit `mesh` or `hierarchical` for read-only coordination.
+
+See [orchestration examples and limits](.claude/docs/orchestration.md)
+for the optional `/orchestrated-run` workflow, test commands and recovery.
+Use `make ai-test` for offline checks or `make ai-test-cli` for a runtime
+check with synthetic responses. Neither needs provider credentials.
+
 ### Context, costs and review
 
 The diagram is an example delegation plan. The developer or client controls model choice and execution. Roles depend on the available subscription. Keep a single owner for each file.
@@ -225,14 +241,15 @@ The diagram is an example delegation plan. The developer or client controls mode
 ```mermaid
 flowchart TD
     D["Developer"] --> P["Plan with the primary model or Opus"]
-    P --> R["Optional Ruflo routing"]
+    P -.-> R["Optional Ruflo routing"]
     R <--> M[("Project memory")]
-    R --> E["Explore with Haiku"]
-    R --> A["Go implementation with Sonnet"]
-    R --> B["Go tests with Sonnet"]
-    E --> V["Code and security reviewers"]
-    A --> V
-    B --> V
+    P --> E["Explore with Haiku"]
+    P --> A["Go implementation with Sonnet"]
+    P --> B["Go tests with Sonnet"]
+    E --> I["Inspect and integrate owned changes"]
+    I --> V["Code and security reviewers"]
+    A --> I
+    B --> I
     V --> F["Primary model verifies tests and diff"]
     P -->|Small change| F
 ```
@@ -264,6 +281,7 @@ For an upgrade, stop clients, back up the state, review release notes, change `v
 | Task | Entry point | Expected result |
 | --- | --- | --- |
 | Initialize or ship | `/bootstrap-project`, `/deploy` | One-time project wiring or an explicitly approved release |
+| Coordinate independent work | `/orchestrate workers`, `/orchestrate pipeline` | Verified handoffs, reviewed worktrees and integrated checks |
 | Implement or diagnose | `/implement-feature`, `/fix-issue` | Scoped change with acceptance checks or a reproduced bug and regression check |
 | Strengthen coverage | `/add-tests`, `/add-mock` | Focused examples and a controllable Go port implementation |
 | Configure or inspect dependencies | `/add-config`, `/audit-deps` | Validated settings and examples, or a dependency report |
@@ -278,11 +296,13 @@ For an upgrade, stop clients, back up the state, review release notes, change `v
 | `CLAUDE.local.md` | Your personal notes and preferences (gitignored) | Every session, if present |
 | `.claude/rules/*.md` | Short mandatory rules per area (go, api, database, security, testing, infrastructure), scoped with `paths:` | Only when Claude reads or edits matching files |
 | `.claude/docs/*.md` | References: gobox catalog, API patterns, persistence patterns | Only when a rule or skill points to them |
-| `.claude/skills/*/SKILL.md` | Procedures: `/implement-feature`, `/validate`, `/handoff`, `/bootstrap-project`, `/deploy` | Description always (except the user-only `/bootstrap-project`, `/handoff` and `/deploy`); body when invoked |
+| `.claude/skills/*/SKILL.md` | Procedures: `/orchestrate`, `/implement-feature`, `/validate`, `/handoff`, `/bootstrap-project`, `/deploy` | Description always (except the user-only `/bootstrap-project`, `/handoff` and `/deploy`); body when invoked |
 | `.claude/commands/*.md` | User shortcuts: `/fix-issue`, `/review-changes`, `/add-tests`, `/add-mock`, `/add-config`, `/audit-deps` (list in `CLAUDE.md`) | Only when you type them |
-| `.claude/agents/*.md` | `Explore` for file searches, `code-reviewer` and `security-auditor` for read-only reviews | When delegated to |
+| `.claude/workflows/orchestrated-run.js` | Bounded worker, review, comparison and investigation dispatch | On explicit request in a compatible CLI |
+| `.claude/agents/*.md` | `go-implementer` for isolated edits, `evidence-analyst`, `peer-analyst`, `domain-lead` for investigations, `Explore` for file searches, `code-reviewer` and `security-auditor` for read-only reviews | When delegated to |
 | `.claude/hooks/validate-bash.sh` | `PreToolUse` guard for Bash commands | On every Bash tool call |
-| `.claude/settings.json` | Shared permissions, hook registration, MCP approval | Every session |
+| `.claude/hooks/limit-delegation.sh` | `PreToolUse` guard that lets a `domain-lead` start only `Explore` or `evidence-analyst` | On every Agent tool call |
+| `.claude/settings.json` | Worktree base, shared permissions, hook registration, MCP approval | Every session |
 | `.claude/settings.local.json` | Your personal overrides (gitignored) | Every session, if present |
 
 **Why `AGENTS.md` lives at the repository root.** The root is where agents look for it (Codex, Cursor, Copilot, Gemini and others read `./AGENTS.md`). Claude Code reads `AGENTS.md` on its own only when no `CLAUDE.md` exists. Here `CLAUDE.md` imports it with `@AGENTS.md`, so both share one source and no rule is duplicated. A copy under `.claude/` would not be discovered by other tools.
@@ -295,12 +315,12 @@ Startup context stays small: only `CLAUDE.md`, `AGENTS.md` and your `CLAUDE.loca
 
 | Choice | What happens |
 | --- | --- |
-| Claude Code = yes | `anthropic.claude-code` is enabled in `devcontainer.json` (VS Code installs it when the container is created) and the Claude Code CLI is installed with the [official native installer](https://code.claude.com/docs/en/setup) into `~/.local/bin`, linked to `/usr/local/bin/claude`. The extension bundles its own binary for the chat panel; the CLI adds `claude` to the terminal. |
+| Claude Code = yes | `anthropic.claude-code` is enabled in `devcontainer.json` (VS Code installs it when the container is created) and the Claude Code CLI is installed with the [official native installer](https://code.claude.com/docs/en/setup) into `~/.local/bin`, linked to `/usr/local/bin/claude`. The extension bundles its own binary for the chat panel; the CLI adds `claude` to the terminal. Node.js is installed when missing, for `make ai-test` and `make ai-test-cli`. |
 | ECC = yes | [ECC](https://github.com/affaan-m/ECC) is installed as a Claude Code plugin at user scope with the commands from its README: `claude plugin marketplace add affaan-m/ECC` and `claude plugin install ecc@ecc`. Prerequisites are installed when missing: the Claude Code CLI, Git and Node.js (used by ECC hooks). |
 | Add-ons | Each selected add-on is installed with its project's official method (table below). Prerequisites are installed when missing: the Claude Code CLI and Node.js. |
 | Both = no | The extension line is commented out, no add-on is offered and `setup-ai.sh` exits without installing anything. |
 
-**Node.js.** ECC, ponytail, the `skills` installer and agent-browser need Node.js; the `skills` installer needs 22.20 or later, newer than Debian's package. When `node` is missing or older, `setup-ai.sh` installs the latest official Node.js 24.x LTS build from nodejs.org into `/usr/local`, after verifying its SHA-256 checksum.
+**Node.js.** The orchestration checks, ECC, ponytail, the `skills` installer and agent-browser need Node.js; the `skills` installer needs 22.20 or later, newer than Debian's package. When `node` is missing or older, `setup-ai.sh` installs the latest official Node.js 24.x LTS build from nodejs.org into `/usr/local`, after verifying its SHA-256 checksum.
 
 Behavior:
 

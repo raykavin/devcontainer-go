@@ -16,6 +16,10 @@ steps still give useful signal (e.g. vet after a lint failure).
 5. If an endpoint or its annotations changed: `make swagger`, then
    `go build ./...` again.
 
+For orchestration changes also run `make ai-test` and, with Claude Code
+installed, `make ai-test-cli` in the repository root.
+Report those offline checks separately from authenticated model runs.
+
 ## Rules
 
 - Reuse successful checks only if the exact command, scope and relevant
