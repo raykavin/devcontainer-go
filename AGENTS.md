@@ -80,6 +80,8 @@ Run inside the dev container from the repository root.
 | Swagger docs | `make swagger` (output: `internal/adapter/inbound/http/docs`) |
 | Production image / push | `make build` · `make deploy` (need Docker, i.e. run on the host) |
 | Start an AI session | `make ai` |
+| Test agent orchestration offline | `make ai-test` (Node.js) |
+| Test agent runtime integration | `make ai-test-cli` (Node.js, Git, Claude Code, simulated provider) |
 | Repair AI tooling | `make ai-setup` |
 
 ## Conventions
@@ -144,6 +146,13 @@ same level conflict, stop and ask.
 the repository and in gobox, and identify which layer the change belongs to.
 Make the smallest coherent change; report unrelated improvements instead of
 making them.
+
+**Delegation:** Keep routine changes direct. For parallel work assign exact
+disjoint paths, check the baseline of each isolated checkout and inspect
+all changes before integrating. Hand off accepted results in dependency
+order. The coordinator remains responsible for combined validation. Run
+`make ai-test` when changing orchestration behavior and distinguish offline
+tests from provider calls.
 
 **Definition of done:**
 1. `go build ./...`, `go vet ./...`, `make lint` and `make test` pass. If a
