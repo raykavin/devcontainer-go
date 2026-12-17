@@ -32,7 +32,7 @@ const runWorkflow = async function runWorkflow(input, spawn, fanout, fullstack) 
     if(!Array.isArray(input.hypotheses)||input.hypotheses.length<2||input.hypotheses.length>3||input.hypotheses.some(h=>typeof h!=="string"||!h.trim()||h.length>2000)||new Set(input.hypotheses.map(h=>h.trim().toLowerCase())).size!==input.hypotheses.length) return invalid("Provide two or three distinct, nonempty hypotheses.");
     tasks=input.hypotheses.map((h,i)=>({id:"hypothesis-"+(i+1),type:"evidence-analyst",model:"sonnet",prompt:"Independently investigate this hypothesis; look for confirming and disconfirming evidence. Do not edit or run commands. Context: "+JSON.stringify({scope,hypothesis:h})}));
   } else return invalid("mode must be workers, review or compare.");
-  const results=await fanout(tasks.map(t=>()=>spawn(t.prompt,{label:t.id,agentType:t.type,model:t.model,...(t.isolation?{isolation:t.isolation}:{})})));
+  const results=await fanout(tasks.map(t=>async()=>{try {return await spawn(t.prompt,{label:t.id,agentType:t.type,model:t.model,...(t.isolation?{isolation:t.isolation}:{})});} catch {return null;}}));
   const reports=tasks.map((t,i)=>({id:t.id,agent:t.type,requestedModel:t.model,status:typeof results?.[i]==="string"&&results[i].trim()?"received":"missing",report:typeof results?.[i]==="string"&&results[i].trim()?results[i]:null}));
   const received=reports.filter(r=>r.status==="received");
   let summary=null;
