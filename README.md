@@ -228,6 +228,9 @@ up to two writers in isolated worktrees, reviews each diff and runs the
 combined checks. Resolve shared contracts before splitting ownership.
 Use `pipeline` for dependencies, `compare` for competing hypotheses and
 explicit `mesh` or `hierarchical` for read-only coordination.
+The saved workflow checks JSON handoffs against assigned IDs and evidence.
+Writer reports must also match the approved baseline and file ownership,
+identify distinct worktrees and include successful checks.
 
 See [orchestration examples and limits](.claude/docs/orchestration.md)
 for the optional `/orchestrated-run` workflow, test commands and recovery.
@@ -301,7 +304,7 @@ For an upgrade, stop clients, back up the state, review release notes, change `v
 | `.claude/workflows/orchestrated-run.js` | Bounded worker, review, comparison and investigation dispatch | On explicit request in a compatible CLI |
 | `.claude/agents/*.md` | `go-implementer` for isolated edits, `evidence-analyst`, `peer-analyst`, `domain-lead` for investigations, `Explore` for file searches, `code-reviewer` and `security-auditor` for read-only reviews | When delegated to |
 | `.claude/hooks/validate-bash.sh` | `PreToolUse` guard for Bash commands | On every Bash tool call |
-| `.claude/hooks/limit-delegation.sh` | `PreToolUse` guard that lets a `domain-lead` start only `Explore` or `evidence-analyst` | On every Agent tool call |
+| `.claude/hooks/limit-delegation.sh` | Node.js guard allowing each `domain-lead` up to two foreground calls per session to `Explore` or `evidence-analyst` | On every Agent tool call |
 | `.claude/settings.json` | Worktree base, shared permissions, hook registration, MCP approval | Every session |
 | `.claude/settings.local.json` | Your personal overrides (gitignored) | Every session, if present |
 

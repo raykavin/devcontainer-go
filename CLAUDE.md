@@ -105,7 +105,8 @@ directly and disclose that limitation. Never claim a review ran if it did not.
   When a command is blocked, do not look for a workaround; explain why the
   command was needed and let the user decide.
 - `PreToolUse` hook `.claude/hooks/limit-delegation.sh` lets a
-  `domain-lead` start only `Explore` or `evidence-analyst` children.
+  `domain-lead` make at most two foreground calls per session and lead ID
+  to `Explore` or `evidence-analyst`. Never retry a refused delegation.
   Calls from the main session are unaffected.
 
 ## MCP servers

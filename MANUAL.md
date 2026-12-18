@@ -237,6 +237,12 @@ the current commit, assigns exact files to `go-implementer` and
 inspects the worktrees before integration. Uncommitted inputs stay in
 the main session. The coordinator runs the combined checks there.
 
+Check each JSON handoff against the actual worktree, including untracked
+files. In `/orchestrated-run`, inspect `reason` on rejected reports and
+`summaryReason` on rejected synthesis. Keep successful siblings and resolve
+the missing evidence before integration. A received report still requires
+independent verification.
+
 Use `/orchestrate compare` or `swarm` for independent hypotheses. Request
 `mesh` for a direct peer exchange or `hierarchical` for one lead with
 specialists. These investigations are read only. Check `/tasks` or
@@ -559,7 +565,7 @@ notes in `CLAUDE.md`. Everything else has a dedicated place:
 | A prompt shortcut | `.claude/commands/<name>.md` | `description`, `argument-hint`, `$ARGUMENTS` in the body; this repository marks commands `disable-model-invocation: true` |
 | A specialized reviewer or helper | `.claude/agents/<name>.md` | `name`, `description`, `tools`; read-only agents also set `disallowedTools: Write, Edit` |
 | A command that must never run | `.claude/hooks/validate-bash.sh` | Add a pattern and a `block` message; keep the list short |
-| Which agents a `domain-lead` may start | `.claude/hooks/limit-delegation.sh` | Keep the allowed list read-only; update `.claude/tests/test-limit-delegation.cjs` |
+| How a `domain-lead` may delegate | `.claude/hooks/limit-delegation.cjs` | Keep the allowed list read-only; update `.claude/tests/test-limit-delegation.cjs` |
 | A shared permission | `.claude/settings.json` | `allow`, `ask` or `deny` rules |
 
 Use the existing files as models, avoid names that clash with built-in
