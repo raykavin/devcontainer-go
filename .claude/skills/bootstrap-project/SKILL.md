@@ -21,8 +21,9 @@ real service, without inventing decisions.
 
 ## Notes
 
-- `init.sh` (host) already configured the dev container: project name, Git,
-  Go version, timezone and AI tooling. Don't redo that here.
+- `make init` (host) already configured the dev container: project name,
+  Git, Go version, timezone and AI tooling. Don't redo that here; a single
+  answer can be changed later with its `make init-<step>` target.
 - The module path in `go.mod` is still `my-app`; renaming it touches every
   internal import (`go mod edit -module <path>` + rewrite imports). Do it
   first, before adding code.

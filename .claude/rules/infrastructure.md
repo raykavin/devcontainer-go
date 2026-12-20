@@ -16,6 +16,11 @@ paths:
 
 - The Makefile is the task entry point; non-trivial targets delegate to
   `scripts/sh/*.sh`. Every path a script references must exist.
+- The Makefile orchestrates initialization and the scripts do the work:
+  `make init` runs the host steps in `.devcontainer/init/` and `make setup`
+  the container steps in `.devcontainer/setup/`. Keep one concern per
+  script, each runnable alone through its `init-<name>` or `setup-<name>`
+  target, and declare real dependencies as prerequisites.
 - `make build`/`make deploy` need Docker, which is not available inside the
   dev container; run them on the host.
 
@@ -43,11 +48,16 @@ paths:
   `containerEnv`.
 - Named volumes `/go/bin`, `/go/pkg` and `~/.claude` persist across rebuilds;
   never delete them.
-- Lifecycle scripts must be idempotent: `post-create.sh` (once per
-  container), `post-start.sh` (every start), `setup-ai.sh` (AI tooling).
-- `init.sh` runs on the host and must only need POSIX `sh` and standard
-  Unix utilities (`sed`, `grep`, `od`, `mktemp`); everything else is
-  installed inside the container.
+- Lifecycle steps must be idempotent: `make setup` (`postCreateCommand`,
+  once per container), `post-start.sh` (every start), and every
+  `.devcontainer/setup/` step, which skips work already done. AI tooling
+  and Ruflo never fail `make setup`. Setup targets refuse to run outside a
+  container.
+- The `.devcontainer/init/` steps run on the host and must only need `make`,
+  POSIX `sh` and standard Unix utilities (`sed`, `grep`, `od`, `mktemp`);
+  everything else is installed inside the container. Each step offers the
+  current values as defaults and edits only its own files. Check them with
+  `sh .devcontainer/test-init.sh`.
 
 ## CI/CD
 
