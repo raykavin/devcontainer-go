@@ -25,7 +25,7 @@ if [ "$action" = setup ]; then
     sudo chown -R "$(id -u):$(id -g)" "$root"
   fi
   mkdir -p "$root/home" "$root/state"
-  sh "$here/setup/ai.sh" --node-only
+  sh "$here/setup/node.sh"
 fi
 node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)' 2>/dev/null ||
   fail "select Node 22 or 24 and run make ruflo-setup"
