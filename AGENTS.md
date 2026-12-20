@@ -12,8 +12,8 @@ architecture, a single dev container, and the shared library
 [`github.com/raykavin/gobox`](https://github.com/raykavin/gobox) for
 cross-cutting concerns (config, logging, HTTP server, OIDC, database,
 pagination, health checks). A real project is created by cloning the template
-and running `./init.sh`; confirm the service's business purpose in `README.md`
-before acting.
+and running `make init` on the host; confirm the service's business purpose in
+`README.md` before acting.
 
 **Template status.** The structure and infrastructure wrappers are real; the
 application is not wired yet:
@@ -69,10 +69,13 @@ Dependency rules:
 
 ## Commands
 
-Run inside the dev container from the repository root.
+Run inside the dev container from the repository root, except `make init`
+and the production image targets, which run on the host.
 
 | Task | Command |
 | --- | --- |
+| Configure the template (host) | `make init`; one step: `make init-project`, `init-git`, `init-ai`, `init-ruflo` |
+| Apply the configuration (container) | `make setup` (run on creation); one step: `make setup-git`, `setup-proxy`, `setup-go`, `setup-shell` |
 | Compile / vet | `go build ./...` · `go vet ./...` |
 | Tests (race detector) | `make test` (`go test -v -race ./...`) |
 | Lint | `make lint` (`golangci-lint run`) |

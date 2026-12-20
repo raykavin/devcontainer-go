@@ -2,10 +2,10 @@
 # ============================================================================
 # Optional AI tooling for the dev container (runs inside the container).
 #
-# Called by post-create.sh. Safe to re-run at any time:
-#   make ai-setup      (or)      sh .devcontainer/setup-ai.sh
+# Run by `make setup` when the container is created. Safe to re-run at any time:
+#   make ai-setup      (or)      sh .devcontainer/setup/ai.sh
 #
-# Driven by containerEnv in .devcontainer/devcontainer.json (set by init.sh):
+# Driven by containerEnv in .devcontainer/devcontainer.json (set by make init-ai):
 #   AI_INSTALL_CLAUDE=true  Claude Code CLI. The VS Code extension is listed
 #                           in devcontainer.json and installed by VS Code; it
 #                           bundles its own binary for the chat panel, the CLI
@@ -22,7 +22,7 @@
 # Requirements are installed when missing: the Claude Code CLI (for ECC and
 # the add-ons), Git, and Node.js >= 22.20 (ECC/ponytail hooks, the `skills`
 # installer, agent-browser, the orchestration checks `make ai-test` and
-# `make ai-test-cli`), taken from the official Node.js LTS builds.
+# `make ai-test-cli`), taken from the official Node.js LTS builds by node.sh.
 #
 # Guarantees:
 #   - Idempotent: each step checks the current state and skips what exists.
@@ -50,10 +50,7 @@ ECC_PLUGIN="ecc@ecc"
 PONYTAIL_MARKETPLACE="DietrichGebert/ponytail"
 PONYTAIL_PLUGIN="ponytail@ponytail"
 ADDONS_KNOWN="ponytail grill-me caveman agent-browser find-skills"
-# Node.js line installed from nodejs.org when node is missing or too old.
-# The `skills` installer needs >= 22.20; Debian's nodejs package is older.
-NODE_MAJOR=24
-NODE_MIN="22.20"
+SETUP_DIR="$(dirname "$0")"
 
 WANT_CLAUDE=false
 WANT_ECC=false
@@ -77,7 +74,7 @@ has_addon() {
   case " $ADDONS " in *" $1 "*) return 0 ;; *) return 1 ;; esac
 }
 
-if [ "${1:-}" != --node-only ] && [ "$WANT_CLAUDE" = false ] && [ "$WANT_ECC" = false ] && [ -z "$ADDONS" ]; then
+if [ "$WANT_CLAUDE" = false ] && [ "$WANT_ECC" = false ] && [ -z "$ADDONS" ]; then
   log "AI tooling disabled (AI_INSTALL_CLAUDE / AI_INSTALL_ECC are not true, AI_ADDONS is empty), skipping"
   exit 0
 fi
@@ -120,68 +117,6 @@ install_claude_cli() {
     sudo ln -sf "$CLAUDE_BIN" /usr/local/bin/claude || warn "Could not link /usr/local/bin/claude; use $CLAUDE_BIN"
   fi
 }
-
-# True when node >= NODE_MIN and npx are available
-node_ok() {
-  command -v npx > /dev/null 2>&1 || return 1
-  node -e '
-    const [a, b] = process.versions.node.split(".").map(Number);
-    const [ma, mb] = process.argv[1].split(".").map(Number);
-    process.exit(a > ma || (a === ma && b >= mb) ? 0 : 1);
-  ' "$NODE_MIN" 2> /dev/null
-}
-
-ensure_node() {
-  if node_ok; then
-    info "Node.js $(node --version) found"
-    return 0
-  fi
-  case "$(uname -m)" in
-    x86_64 | amd64) arch=x64 ;;
-    aarch64 | arm64) arch=arm64 ;;
-    *) warn "No official Node.js build for CPU architecture $(uname -m)."; return 1 ;;
-  esac
-  base="https://nodejs.org/dist/latest-v${NODE_MAJOR}.x"
-  log "Installing Node.js ${NODE_MAJOR}.x LTS (official build from nodejs.org) into /usr/local"
-  tmp="$(mktemp -d)"
-  if ! curl -fsSL "$base/SHASUMS256.txt" -o "$tmp/SHASUMS256.txt"; then
-    rm -rf "$tmp"
-    warn "Could not download $base/SHASUMS256.txt (network or proxy issue)."
-    return 1
-  fi
-  file="$(grep -o "node-v[0-9.]*-linux-$arch\.tar\.xz" "$tmp/SHASUMS256.txt" | head -n 1)"
-  if [ -z "$file" ] || ! curl -fsSL "$base/$file" -o "$tmp/$file"; then
-    rm -rf "$tmp"
-    warn "Could not download the Node.js ${NODE_MAJOR}.x build for linux-$arch."
-    return 1
-  fi
-  if ! (cd "$tmp" && grep " $file\$" SHASUMS256.txt | sha256sum -c - > /dev/null 2>&1); then
-    rm -rf "$tmp"
-    warn "Checksum verification failed for $file; not installing it."
-    return 1
-  fi
-  # Same layout as the official instructions (prefix /usr/local), so global
-  # npm packages land in /usr/local/bin. Skip only the top-level docs.
-  if ! sudo tar -xJf "$tmp/$file" -C /usr/local --strip-components=1 --no-same-owner \
-    --no-wildcards-match-slash --exclude='*/CHANGELOG.md' --exclude='*/README.md' --exclude='*/LICENSE'; then
-    rm -rf "$tmp"
-    warn "Could not extract $file into /usr/local."
-    return 1
-  fi
-  rm -rf "$tmp"
-  hash -r 2> /dev/null || true
-  if ! node_ok; then
-    warn "Node.js >= $NODE_MIN is required, found: $(node --version 2> /dev/null || echo none)."
-    return 1
-  fi
-  info "Node.js $(node --version) installed"
-}
-
-# The independent Ruflo profile uses the same Node prerequisite without Claude.
-if [ "${1:-}" = --node-only ]; then
-  ensure_node
-  exit $?
-fi
 
 # Installs a Claude Code plugin at user scope from a GitHub marketplace
 # install_plugin LABEL MARKETPLACE_REPO PLUGIN_ID
@@ -293,7 +228,7 @@ fi
 # Claude Code is selected, even without ECC or add-ons.
 node_ready=true
 if [ "$WANT_CLAUDE" = true ] || [ "$WANT_ECC" = true ] || [ -n "$ADDONS" ]; then
-  ensure_node || { node_ready=false; failed="$failed node"; }
+  sh "$SETUP_DIR/node.sh" || { node_ready=false; failed="$failed node"; }
 fi
 
 if [ "$WANT_ECC" = true ]; then
@@ -319,7 +254,7 @@ if [ -n "$failed" ]; then
   warn "AI tooling setup did not complete (failed:$failed). The rest of the dev container is unaffected."
   warn "Fix the issue above (usually network/proxy access) and retry inside the container:"
   warn "    make ai-setup"
-  warn "To disable a component instead, re-run ./init.sh on the host (or edit AI_INSTALL_* /"
+  warn "To disable a component instead, run make init-ai on the host (or edit AI_INSTALL_* /"
   warn "AI_ADDONS in .devcontainer/devcontainer.json) and rebuild the container."
   exit 1
 fi

@@ -4,9 +4,9 @@ Step-by-step guide to working with this template: creating a project,
 day-to-day development inside the dev container, working with Claude Code,
 building the production image and fixing common problems.
 
-`README.md` is the overview and reference (layout, `init.sh` answers, AI
-tooling behavior, MCP details); this manual links to it instead of repeating
-it. Architecture and coding rules live in `AGENTS.md`.
+`README.md` is the overview and reference (layout, `make init` answers,
+init and setup steps, AI tooling behavior, MCP details); this manual links to
+it instead of repeating it. Architecture and coding rules live in `AGENTS.md`.
 
 ## Contents
 
@@ -32,8 +32,8 @@ On the host you only need:
   Windows).
 - VS Code with the Dev Containers extension
   (`ms-vscode-remote.remote-containers`).
-- Git and a POSIX shell to run `init.sh` (Linux, macOS or WSL).
-- Optional: the `code` command on your `PATH`, so `init.sh` can open the
+- Git, `make` and a POSIX shell to run `make init` (Linux, macOS or WSL).
+- Optional: the `code` command on your `PATH`, so `make init` can open the
   container for you.
 
 Go, Node.js, Claude Code and every Go tool are installed inside the
@@ -46,23 +46,28 @@ container. Nothing else is required on the host.
    ```sh
    git clone https://github.com/raykavin/devcontainer-go.git my-service
    cd my-service
-   ./init.sh
+   make init
    ```
 
-2. Answer the questions (Enter accepts the default shown in brackets):
-   project name, Go version, timezone, Git identity, remote and initial
-   branch, whether to install Claude Code and ECC, and which Claude Code
-   add-ons you want (section 7). Where each answer is stored: README,
+2. Answer the questions (Enter accepts the default shown in brackets). The
+   steps run in this order: project name, Go version and timezone
+   (`init-project`); Git identity, remote and initial branch (`init-git`);
+   whether to install Claude Code and ECC, and which Claude Code add-ons you
+   want (`init-ai`, section 7); the Ruflo profile (`init-ruflo`). Each step
+   saves its answers when it finishes. Where each answer is stored: README,
    [Configure](README.md#2-configure).
 
-3. At the end, `init.sh` offers to delete itself and open VS Code directly
-   in the dev container. Answer `n` to keep the script; then open the folder
-   in VS Code and run **Dev Containers: Reopen in Container**.
+3. At the end, `make init` prints the configuration and offers to open VS
+   Code directly in the dev container. Answer `n` to open it later: run
+   `make init-open`, or open the folder in VS Code and run **Dev Containers:
+   Reopen in Container**.
 
-4. Wait for the first build. `post-create.sh` configures Git, the optional
-   private Go proxy, the AI tooling, `go.mod` and the Go tools; follow its
-   progress in the terminal VS Code opens. It takes a few minutes the first
-   time; later rebuilds reuse the cached volumes.
+4. Wait for the first build. The container runs `make setup`, which
+   configures Git, the optional private Go proxy, the AI tooling, Ruflo,
+   `go.mod`, the Go tools and the shell; follow its progress in the terminal
+   VS Code opens. It takes a few minutes the first time; later rebuilds reuse
+   the cached volumes and skip what is already installed. Steps, order and
+   dependencies: README, [Initialization and setup](README.md#initialization-and-setup).
 
 5. Check the environment in the container terminal:
 
@@ -77,20 +82,38 @@ container. Nothing else is required on the host.
    application config (`cp configs/api.example.yml configs/api.yml`) and the
    Claude Code sign-in (section 7).
 
-You can re-run `./init.sh` at any time to change your answers (if you kept
-it), then run **Dev Containers: Rebuild Container**.
+### Change one setting later
+
+Every answer belongs to one step, and a step can run alone. It offers the
+current values as defaults and edits only its own files:
+
+| To change | On the host | Then |
+| --- | --- | --- |
+| Project name, Go version, timezone | `make init-project` | Rebuild the container |
+| Git identity, remote, initial branch | `make init-git` | Rebuild the container |
+| Claude Code, ECC, add-ons | `make init-ai` | Rebuild, or `make ai-setup` in the container for new add-ons |
+| Ruflo profile | `make init-ruflo` | `make ruflo-setup` in the container |
+| Check the current values | `make init-summary` | — |
+
+Inside the container, re-run a setup step the same way: `make setup-go`,
+`make setup-proxy`, `make ai-setup` or the whole `make setup`. Finished work
+is skipped.
 
 ## 3. Join an existing project
 
-Projects created from this template usually no longer have `init.sh`. After
-cloning:
+After cloning a project created from this template:
 
 ```sh
-cp .devcontainer/.env.example .devcontainer/.env.local
-# edit .devcontainer/.env.local: your Git identity and any tokens you need
+make init-git    # creates .devcontainer/.env.local and asks for your Git identity
+# add any tokens you need to .devcontainer/.env.local
 cp configs/api.example.yml configs/api.yml
 # edit configs/api.yml with real values for local development
 ```
+
+`make init-git` changes only your gitignored `.env.local`; the project's
+versioned choices (Go version, AI tooling, Ruflo profile) stay as committed.
+To create the file by hand instead:
+`cp .devcontainer/.env.example .devcontainer/.env.local`, then edit it.
 
 Then open the folder in VS Code and run **Dev Containers: Reopen in
 Container**. The container does not start without `.devcontainer/.env.local`.
@@ -127,11 +150,13 @@ Rules:
 
 When `GO_PRIVATE_PROXY_HOST`, `GO_PRIVATE_PROXY_PORT`,
 `GIT_CONFIG_DEV_USERNAME` and `GIT_CONFIG_TOKEN` are all set,
-`.devcontainer/proxy-setup.sh` runs on container creation. It starts a local
-nginx TLS proxy for the host, points the host name to it in `/etc/hosts`,
-configures Git to authenticate with your token and sets `GOPRIVATE`,
-`GONOSUMDB` and `GONOPROXY`. The token is written only to the container's
-Git configuration, never to the repository.
+`make setup-proxy` (`.devcontainer/setup/proxy.sh`) runs on container
+creation. It starts a local nginx TLS proxy for the host, points the host
+name to it in `/etc/hosts`, configures Git to authenticate with your token
+and sets `GOPRIVATE`, `GONOSUMDB` and `GONOPROXY`. The token is written only
+to the container's Git configuration, never to the repository. nginx does
+not survive a container restart: run `make setup-proxy` again, which keeps
+the certificate and only reloads or starts nginx.
 
 ### Application configuration: `configs/api.yml`
 
@@ -221,7 +246,7 @@ wired yet. Run `/bootstrap-project` in Claude Code, or follow
 2. Accept the folder trust prompt. Until you do, the project's permissions,
    hook and MCP approvals in `.claude/settings.json` are ignored.
 3. Optional: create `CLAUDE.local.md` from `CLAUDE.local.example.md`
-   (`init.sh` does it for you) with personal preferences. It is gitignored
+   (`make init-ai` does it for you) with personal preferences. It is gitignored
    and loads in every session.
 
 Claude reads `CLAUDE.md` and `AGENTS.md` at startup, and the rules in
@@ -309,7 +334,7 @@ commands show up in the same menu as `/ecc:<name>` (section 9).
 
 ### Optional add-ons
 
-Installed when you select them in `init.sh` (sources, licenses and install
+Installed when you select them in `make init-ai` (sources, licenses and install
 method: README, [Add-ons](README.md#add-ons)). See what you have with
 `claude plugin list` and `ls ~/.claude/skills`.
 
@@ -399,12 +424,12 @@ Markdown files, so those agents can follow the same conventions.
 
 | Task | How |
 | --- | --- |
-| Change what is installed | Re-run `./init.sh` (or edit `AI_INSTALL_CLAUDE`, `AI_INSTALL_ECC` and the `ai:claude-extension` line in `.devcontainer/devcontainer.json`), then rebuild |
+| Change what is installed | Run `make init-ai` on the host (or edit `AI_INSTALL_CLAUDE`, `AI_INSTALL_ECC` and the `ai:claude-extension` line in `.devcontainer/devcontainer.json`), then rebuild |
 | Retry a failed install | `make ai-setup` in the container |
 | Update the Claude Code CLI | `claude update` (the VS Code extension updates through VS Code) |
 | Check installed plugins | `claude plugin list` |
 | Pause ECC / remove ECC | `claude plugin disable ecc@ecc` / `claude plugin uninstall ecc@ecc` |
-| Change the add-ons | Re-run `./init.sh` (or edit `AI_ADDONS` in `.devcontainer/devcontainer.json`), then rebuild or run `make ai-setup` |
+| Change the add-ons | Run `make init-ai` on the host (or edit `AI_ADDONS` in `.devcontainer/devcontainer.json`), then rebuild or run `make ai-setup` |
 | Update a skill add-on | Run its install command again: `npx skills add <repo> --skill <name> --global --agent claude-code --copy` (repositories in README, [Add-ons](README.md#add-ons)) |
 | Remove an add-on | `claude plugin uninstall ponytail@ponytail`; for a skill, delete its folder in `~/.claude/skills/`; `sudo npm uninstall -g agent-browser` |
 | Configure ECC hooks | `/plugin configure ecc@ecc` inside Claude Code |
@@ -538,7 +563,7 @@ says something different; `CLAUDE.md` tells Claude so. Known differences:
 
 ### Hooks and profiles
 
-ECC's hooks need Node.js 18 or later (installed by `setup-ai.sh`). Choose how
+ECC's hooks need Node.js 18 or later (installed by `make ai-setup`). Choose how
 much they do with `/plugin configure ecc@ecc`:
 
 | Option | Effect |
@@ -599,7 +624,7 @@ Three named volumes survive rebuilds:
 
 | Volume | Mounted at | Holds |
 | --- | --- | --- |
-| `go_bin` | `/go/bin` | Go tools |
+| `go_bin` | `/go/bin` | Go tools (`make setup-go` keeps them across rebuilds; update one with `GOTOOLCHAIN=auto go install <package>@latest`) |
 | `go_pkg` | `/go/pkg` | Module and build cache, downloaded toolchains |
 | `claude_code` | `/home/vscode/.claude` | Claude Code credentials, settings, history, plugins |
 
@@ -619,7 +644,7 @@ Three named volumes survive rebuilds:
 | Changed `.env.local` but nothing changed | Run **Dev Containers: Rebuild Container**; env files are read when the container is created |
 | Port 3000 already allocated | Another container from this template is running. Stop it or change the published port in `docker-compose.yml` |
 | Build log shows "AI tooling setup incomplete" | Usually network or proxy. Fix it and run `make ai-setup`; the rest of the container works |
-| `make ai-setup` fails while installing Node.js | `setup-ai.sh` downloads Node.js from nodejs.org (the orchestration checks, ECC and add-ons need it; add-ons need 22.20 or later). Allow access to nodejs.org through your proxy and retry |
+| `make ai-setup` fails while installing Node.js | `.devcontainer/setup/node.sh` downloads Node.js from nodejs.org (the orchestration checks, ECC and add-ons need it; add-ons need 22.20 or later). Allow access to nodejs.org through your proxy and retry |
 | agent-browser can't start Chrome | Run `agent-browser install --with-deps` again; it reinstalls the browser and its system libraries |
 | `claude: command not found` | Claude Code wasn't selected or its install failed: `make ai-setup`, then open a new terminal |
 | Claude ignores project permissions, hook or MCP approvals | The folder isn't trusted yet: accept the trust prompt in a new session |
@@ -628,3 +653,6 @@ Three named volumes survive rebuilds:
 | A Bash command was blocked by `validate-bash.sh` | Intended guardrail (section 7). Run the command yourself if you really need it |
 | `go mod tidy` or `go get` can't reach private modules | Check the private proxy variables (section 4), then rebuild |
 | `make build` fails on `healthcheck.sh` | Known template issue (section 11) |
+| Container creation stops with an error from `make setup` | A required step failed (Git, Go module or tools, shell). Fix the cause and run `make setup`, or only the failed step, in the container terminal |
+| `make setup-...` says it runs inside the dev container | Setup targets change global Git and system settings, so they refuse to run on the host. Use `make init` there |
+| Private modules fail after the container restarted | nginx stopped with the container: run `make setup-proxy` |
