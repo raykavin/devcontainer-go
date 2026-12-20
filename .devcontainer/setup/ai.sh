@@ -5,7 +5,7 @@
 # Run by `make setup` when the container is created. Safe to re-run at any time:
 #   make ai-setup      (or)      sh .devcontainer/setup/ai.sh
 #
-# Driven by containerEnv in .devcontainer/devcontainer.json (set by init.sh):
+# Driven by containerEnv in .devcontainer/devcontainer.json (set by make init-ai):
 #   AI_INSTALL_CLAUDE=true  Claude Code CLI. The VS Code extension is listed
 #                           in devcontainer.json and installed by VS Code; it
 #                           bundles its own binary for the chat panel, the CLI
@@ -254,7 +254,7 @@ if [ -n "$failed" ]; then
   warn "AI tooling setup did not complete (failed:$failed). The rest of the dev container is unaffected."
   warn "Fix the issue above (usually network/proxy access) and retry inside the container:"
   warn "    make ai-setup"
-  warn "To disable a component instead, re-run ./init.sh on the host (or edit AI_INSTALL_* /"
+  warn "To disable a component instead, run make init-ai on the host (or edit AI_INSTALL_* /"
   warn "AI_ADDONS in .devcontainer/devcontainer.json) and rebuild the container."
   exit 1
 fi

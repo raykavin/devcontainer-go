@@ -8,7 +8,6 @@ paths:
   - ".golangci.yml"
   - ".github/**"
   - ".gitlab-ci.yml"
-  - "init.sh"
 ---
 
 # Build, scripts and environment rules
