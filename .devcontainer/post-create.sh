@@ -38,10 +38,10 @@ if git show-ref --verify --quiet "refs/heads/$GIT_INIT_DEFAULT_BRANCH"; then
 fi
 
 if [ -n "$GO_PRIVATE_PROXY_HOST" ] && [ -n "$GO_PRIVATE_PROXY_PORT" ] && [ -n "$GIT_CONFIG_DEV_USERNAME" ] && [ -n "$GIT_CONFIG_TOKEN" ]; then
-  log "Go private proxy env vars detected, running proxy-setup.sh"
-  sh "$WORKSPACE/.devcontainer/proxy-setup.sh"
+  log "Go private proxy env vars detected, running setup/proxy.sh"
+  sh "$WORKSPACE/.devcontainer/setup/proxy.sh"
 else
-  info "Go private proxy env vars not set, skipping proxy-setup.sh"
+  info "Go private proxy env vars not set, skipping setup/proxy.sh"
 fi
 
 # Claude Code state is a named volume, owned by root on first creation.
@@ -50,7 +50,7 @@ sudo chown -R vscode:vscode /home/vscode/.claude 2>/dev/null || true
 
 # Optional AI tooling (Claude Code CLI, ECC). Never fails the container setup.
 log "Setting up optional AI tooling"
-sh "$WORKSPACE/.devcontainer/setup-ai.sh" \
+sh "$WORKSPACE/.devcontainer/setup/ai.sh" \
   || info "AI tooling setup incomplete (see messages above). Retry with: make ai-setup"
 
 log "Setting up Go module"

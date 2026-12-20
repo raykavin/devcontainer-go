@@ -108,7 +108,7 @@ ai-test-cli:
 
 .PHONY: ai-setup
 ai-setup:
-	@sh .devcontainer/setup-ai.sh
+	@sh .devcontainer/setup/ai.sh
 
 .PHONY: ruflo-setup ruflo-status
 ruflo-setup:
