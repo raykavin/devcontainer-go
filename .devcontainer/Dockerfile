@@ -18,7 +18,7 @@ RUN apt-get update && apt-get install -y \
 RUN ln -snf /usr/share/zoneinfo/${TZ} /etc/localtime \
     && echo ${TZ} > /etc/timezone
 
-# fish becomes the default shell in post-create.sh, after the image is built.
+# fish becomes the default shell in make setup-shell, after the image is built.
 # Changing it here breaks tools that run `su vscode -c "..."` with a POSIX script.
 
 USER vscode
