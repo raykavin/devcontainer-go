@@ -76,7 +76,7 @@ Items marked **[decision]** require confirmation from the person responsible.
 ## 8. Quality
 
 - [ ] `.golangci.yml` with govet, errcheck, staticcheck, ineffassign, unused
-      + gofmt/goimports (schema of the installed golangci-lint major version).
+      + gofmt/goimports (golangci-lint v2 schema, `version: "2"`).
 - [ ] First endpoint has authorization/success/invalid-input/not-found tests
       as the model for the next ones.
 - [ ] CI pipeline running lint + build + test.
