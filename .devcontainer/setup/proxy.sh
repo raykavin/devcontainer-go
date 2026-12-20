@@ -93,8 +93,15 @@ EOF
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo ln -sf /etc/nginx/sites-available/go-proxy /etc/nginx/sites-enabled/go-proxy
 sudo nginx -t > /dev/null 2>&1 || err "Invalid nginx configuration"
-sudo service nginx restart > /dev/null 2>&1
-info "nginx configured and started"
+# Reload a running nginx instead of restarting it: the container has no init
+# process to reap the old master, so a restart waits for it and fails
+if sudo service nginx status > /dev/null 2>&1; then
+  sudo nginx -s reload
+  info "nginx configured and reloaded"
+else
+  sudo service nginx start > /dev/null 2>&1
+  info "nginx configured and started"
+fi
 
 # HOSTS FILE. /etc/hosts is bind-mounted by Docker: rewrite it in place
 # (cp), never replace it (sed -i)
