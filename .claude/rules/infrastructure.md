@@ -37,8 +37,8 @@ paths:
 
 - A new `.golangci.yml` enables `govet`, `errcheck`, `staticcheck`,
   `ineffassign`, `unused` and the `gofmt`/`goimports` formatters, with a 3m
-  timeout. Use the schema of the installed major version
-  (`golangci-lint version`: v2 needs `version: "2"`).
+  timeout, in the v2 schema (`version: "2"`): `make setup-go` installs
+  golangci-lint v2.
 
 ## Dev container
 

@@ -29,7 +29,7 @@ help:
 	@echo "  ai-setup           Install/repair optional AI tooling"
 	@echo "  ruflo-setup        Install or verify the selected Ruflo profile"
 	@echo "  setup-go           Go module and development tools"
-	@echo "  setup-shell        fish as the default shell"
+	@echo "  setup-shell        fish configuration and default shell"
 	@echo ""
 	@echo "Development (inside the dev container unless noted):"
 	@echo "  run                Run the Go application"

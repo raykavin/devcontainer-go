@@ -116,7 +116,7 @@ The dev container runs `make setup` once, when it is created (`postCreateCommand
 3. `ai-setup`: fixes the ownership of the `claude_code` volume (`setup-volumes`) and installs the AI tooling you selected ([AI tooling](#ai-tooling)). Optional: a failure is reported and the setup goes on
 4. `ruflo-setup`: installs the selected [Ruflo profile](#optional-ruflo-profiles), or does nothing when it is `off`. Optional, like the AI tooling
 5. `setup-go`: runs `go mod init $PROJECT_NAME` (if `go.mod` is absent) and `go mod tidy`, and installs the Go tools (`gopls`, `goimports`, `dlv`, `staticcheck`, `golangci-lint`) that are missing from `/go/bin`. Tools are installed with `GOTOOLCHAIN=auto`: when a tool's latest release needs a newer Go than the image (gopls v0.24 needs go1.27), that toolchain is downloaded into `/go/pkg` only to build the tool, and the project keeps the image's Go version
-6. `setup-shell`: sets fish as the default shell (last, because it changes the login shell)
+6. `setup-shell`: links the fish configuration and sets fish as the default shell (last, because it changes the login shell)
 
 ### 4. Steps that remain manual
 
@@ -155,7 +155,7 @@ Initialization has two phases, both driven by the `Makefile`. The Makefile only 
     ai.sh            Claude Code CLI, ECC and add-ons
     node.sh          Node.js for the AI tooling and Ruflo (called by ai.sh and ruflo.sh)
     go.sh            go.mod and the Go development tools
-    shell.sh         fish as the login shell
+    shell.sh         fish configuration and login shell
   post-start.sh    Ownership of the named volumes (every start, and make setup-volumes)
   ruflo.sh         Ruflo wrapper: setup, status, mcp, memory and routing
   test-init.sh     Offline checks for the init steps
@@ -180,7 +180,7 @@ Initialization has two phases, both driven by the `Makefile`. The Makefile only 
 | `ai-setup` | Container | Optional (never fails `setup`) | `setup-volumes` | Claude Code CLI, Node.js, ECC, add-ons |
 | `ruflo-setup` | Container | Optional (never fails `setup`) | — | Ruflo CLI and Node.js, for an enabled profile |
 | `setup-go` | Container | Required | — | `go.mod`/`go.sum`, Go tools in `/go/bin` |
-| `setup-shell` | Container | Required, last | — | Login shell |
+| `setup-shell` | Container | Required, last | — | fish configuration link, login shell |
 
 A failing required step stops `make setup`; VS Code then shows the error in the creation log. Fix the cause and run `make setup` (or only the failed step) in the container. The setup targets change global Git, shell and system settings, so they refuse to run outside a container.
 

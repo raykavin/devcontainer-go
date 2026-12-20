@@ -1,7 +1,7 @@
 #!/bin/sh
 # Go module and development tools (runs inside the container): go.mod
 # (go mod init $PROJECT_NAME when absent, then go mod tidy), GOPRIVATE, and
-# gopls, goimports, dlv, staticcheck and golangci-lint in /go/bin.
+# gopls, goimports, dlv, staticcheck and golangci-lint v2 in /go/bin.
 #
 # Run by `make setup`; safe to re-run:  make setup-go
 # A tool already in /go/bin, built from the same package with a Go release at
@@ -69,7 +69,9 @@ install_tool golang.org/x/tools/gopls
 install_tool golang.org/x/tools/cmd/goimports
 install_tool github.com/go-delve/delve/cmd/dlv
 install_tool honnef.co/go/tools/cmd/staticcheck
-install_tool github.com/golangci/golangci-lint/cmd/golangci-lint
+# v2 module path: the v1 line (github.com/golangci/golangci-lint/cmd/...) is
+# frozen at v1.64.x and reports false typecheck errors on current Go versions.
+install_tool github.com/golangci/golangci-lint/v2/cmd/golangci-lint
 
 log "Verifying installed Go tools"
 gopls version
