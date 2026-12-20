@@ -3,6 +3,8 @@
 #
 # Run last by `make setup`: tools that run `su vscode -c "..."` with a POSIX
 # script break once the login shell is fish. Safe to re-run:  make setup-shell
+set -e
+
 log()  { echo "> $*"; }
 info() { echo "  $*"; }
 
