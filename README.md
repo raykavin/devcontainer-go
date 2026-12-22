@@ -44,7 +44,7 @@ flowchart TD
 cmd/                    Application entrypoints (e.g. cmd/api)
 internal/               Application code (hexagonal architecture)
 configs/                Configuration files (*.example.yml versioned, real files gitignored)
-scripts/sh/             Build/deploy/test/swagger/healthcheck scripts, invoked by the Makefile
+scripts/sh/             Build, deploy, test, Swagger, health check and Claude launch scripts
 MANUAL.md               Usage manual: setup, daily workflow, Claude Code, production image, troubleshooting
 AGENTS.md               Shared instructions for every AI coding agent
 CLAUDE.md               Claude Code entry point (imports AGENTS.md)
@@ -127,7 +127,7 @@ The dev container runs `make setup` once, when it is created (`postCreateCommand
 
 ### Reuse in an existing project
 
-Copy `.devcontainer/`, `Makefile`, `AGENTS.md`, `CLAUDE.md`, `.claude/` and `.mcp.example.json` into any Go project, then adapt `AGENTS.md` to that project's structure. `make setup` skips every step whose result already exists (`.git`, `go.mod`, Go tools, installed AI tooling).
+Copy `.devcontainer/`, `scripts/sh/ai-session.sh`, `Makefile`, `AGENTS.md`, `CLAUDE.md`, `.claude/` and `.mcp.example.json` into any Go project, then adapt `AGENTS.md` to that project's structure. `make setup` skips every step whose result already exists (`.git`, `go.mod`, Go tools, installed AI tooling).
 
 ## Initialization and setup
 
@@ -338,6 +338,22 @@ See [orchestration examples and limits](.claude/docs/orchestration.md)
 for the optional `/orchestrated-run` workflow, test commands and recovery.
 Use `make ai-test` for offline checks or `make ai-test-cli` for a runtime
 check with synthetic responses. Neither needs provider credentials.
+
+### Optional named sessions
+
+Open one terminal per role in the same dev container. Each target launches
+one Claude Code session. No new dependencies, services or automatic startup.
+
+| Command | Responsibility | Checkout |
+| --- | --- | --- |
+| `make ai-polaris` | Coordinate tasks, integrate changes and validate | Main |
+| `make ai-sirius` | Go domain, use cases and ports | New worktree |
+| `make ai-vega` | Go adapters, persistence, infrastructure and integrations | New worktree |
+| `make ai-rigel` | Review the combined diff and run scoped checks | Main |
+
+In Polaris, use `/orchestrate sessions <task>` to contact the open sessions.
+For the existing single-session workflow, keep using `make ai`.
+See [setup, custom names and manual handoff](MANUAL.md#named-sessions).
 
 ### Context, costs and review
 
