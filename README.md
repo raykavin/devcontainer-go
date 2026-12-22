@@ -349,9 +349,12 @@ one Claude Code session. No new dependencies, services or automatic startup.
 | `make ai-polaris` | Coordinate tasks, integrate changes and validate | Main |
 | `make ai-sirius` | Go domain, use cases and ports | New worktree |
 | `make ai-vega` | Go adapters, persistence, infrastructure and integrations | New worktree |
-| `make ai-rigel` | Review the combined diff and run scoped checks | Main |
+| `make ai-rigel` | Verify acceptance criteria and regressions | Main |
+| `make ai-nash` | Review code, architecture and test quality | Main (optional) |
 
-In Polaris, use `/orchestrate sessions <task>` to contact the open sessions.
+In Polaris, use `/orchestrate sessions <task>`. With four terminals, Polaris
+uses the existing `code-reviewer` subagent for Nash's review. Open
+`make ai-nash` for a dedicated fifth terminal. Rigel handles QA in both modes.
 For the existing single-session workflow, keep using `make ai`.
 See [setup, custom names and manual handoff](MANUAL.md#named-sessions).
 
