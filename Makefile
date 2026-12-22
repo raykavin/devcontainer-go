@@ -41,6 +41,11 @@ help:
 	@echo ""
 	@echo "AI tooling (inside the dev container):"
 	@echo "  ai                 Start Claude Code with Sonnet and an Opus advisor"
+	@echo "  ai-polaris         Coordinate open sessions in the main checkout"
+	@echo "  ai-sirius          Go domain, use cases and ports (new worktree)"
+	@echo "  ai-vega            Go adapters, persistence, infrastructure and integrations (new worktree)"
+	@echo "  ai-nash            Review the integrated diff (optional fifth terminal)"
+	@echo "  ai-rigel           Test acceptance criteria and regressions"
 	@echo "  ai-test            Run offline orchestration tests (Node.js)"
 	@echo "  ai-test-cli        Exercise Claude Code with a simulated local provider"
 	@echo "  ruflo-status       Check the profile and native storage"
@@ -147,6 +152,10 @@ swagger:
 .PHONY: ai
 ai:
 	@claude --model sonnet --advisor opus
+
+.PHONY: ai-polaris ai-sirius ai-vega ai-rigel ai-nash
+ai-polaris ai-sirius ai-vega ai-rigel ai-nash:
+	@sh scripts/sh/ai-session.sh $(@:ai-%=%)
 
 .PHONY: ai-test
 ai-test:
